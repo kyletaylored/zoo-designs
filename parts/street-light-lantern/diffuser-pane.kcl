@@ -1,0 +1,32 @@
+// Street-Light Lantern (Phase 2) — Translucent Diffuser Pane (Print 4x)
+// Print orientation: Flat on XY (Z = 0 to Z = diffuserThickness).
+// Sized to drop cleanly into the inner stepped rabbet of side-panel.kcl
+// with `diffuserClearance` (0.25 mm) per edge. Print in translucent PETG or PLA.
+@settings(defaultLengthUnit = mm, kclVersion = 2.0)
+
+import * from "params.kcl"
+
+// =============================================================================
+// 1. Trapezoidal Pane Dimensions (inset by diffuserClearance from rabbet walls)
+// =============================================================================
+rabbetInset = frameRailWidth - rabbetWidth
+paneInset = rabbetInset + diffuserClearance
+
+yPaneBot = paneInset
+yPaneTop = slantHeight - paneInset
+paneHeight = yPaneTop - yPaneBot
+
+paneBotHalf = panelBottomWidth / 2 + yPaneBot * tanSideTaper - (paneInset / cosSideTaper)
+paneTopHalf = panelBottomWidth / 2 + yPaneTop * tanSideTaper - (paneInset / cosSideTaper)
+
+// =============================================================================
+// 2. Flat Extruded Diffuser Pane (shifted so bottom edge sits at Y = 0)
+// =============================================================================
+paneProfile = startSketchOn(XY)
+  |> startProfile(at = [-paneBotHalf, 0])
+  |> line(endAbsolute = [paneBotHalf, 0])
+  |> line(endAbsolute = [paneTopHalf, paneHeight])
+  |> line(endAbsolute = [-paneTopHalf, paneHeight])
+  |> close()
+
+diffuserPane = extrude(paneProfile, length = diffuserThickness)

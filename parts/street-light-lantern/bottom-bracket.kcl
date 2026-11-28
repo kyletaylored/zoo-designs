@@ -1,0 +1,88 @@
+// Street-Light Lantern (6-Inch All-Dovetail) — Horizontal Bottom Seam Bracket (Print 4x)
+// Print orientation: Standing upright on XY (Z = 0 to Z = bottomBracketLength).
+// Extruded along +Z for crisp XY twin-dovetail tongue accuracy and zero supports.
+// Bridges the vertical upper rim of base.kcl and the 5.71 deg tilted outer face of side-panel.kcl,
+// trimmed to clear the left & right vertical corner-post wings by 1.0 mm per side.
+@settings(defaultLengthUnit = mm, kclVersion = 2.0)
+
+import * from "params.kcl"
+
+// =============================================================================
+// 1. Exact Twin-Dovetail Cross-Section Coordinates (on XY)
+// Origin (0, 0) = bottom seam where vertical base rim meets tilted side-panel.
+// +X = outward from lantern; +Y = upward along lantern; -Y = downward along base.
+// =============================================================================
+tongueNeckHalf = dovetailNeckWidth / 2 - slidingClearance
+tongueBaseHalf = dovetailBaseWidth / 2 - slidingClearance
+tongueDepth = dovetailDepth - slidingClearance
+
+sGroove = dovetailInsetFromEdge
+sEnd = sGroove + dovetailNeckWidth / 2 + horizBracketEdgeMargin
+chamferRun = horizBracketShellThickness - horizBracketEdgeThickness
+sChamfer = sEnd - chamferRun
+
+// Local-to-XY mapping for upper tilted panel face (s = distance up along panel,
+// h = outward normal height; negative h = into panel dovetail groove)
+fn ux(s, h) {
+  return s * sinFaceTilt + h * cosFaceTilt
+}
+
+fn uy(s, h) {
+  return s * cosFaceTilt - (h * sinFaceTilt)
+}
+
+// =============================================================================
+// 2. Extruded Horizontal Bottom Seam Bracket
+// =============================================================================
+bracketProfile = startSketchOn(XY)
+  // Start at lower (base) outer chamfered edge
+  |> startProfile(at = [0, -sEnd])
+  |> line(endAbsolute = [horizBracketEdgeThickness, -sEnd])
+  |> line(endAbsolute = [horizBracketShellThickness, -sChamfer])
+  // Outer flat face across the slight 5.71 deg seam bend
+  |> line(endAbsolute = [horizBracketShellThickness, 0])
+  |> line(endAbsolute = [
+       ux(s = sChamfer, h = horizBracketShellThickness),
+       uy(s = sChamfer, h = horizBracketShellThickness)
+     ])
+  |> line(endAbsolute = [
+       ux(s = sEnd, h = horizBracketEdgeThickness),
+       uy(s = sEnd, h = horizBracketEdgeThickness)
+     ])
+  |> line(endAbsolute = [
+       ux(s = sEnd, h = 0),
+       uy(s = sEnd, h = 0)
+     ])
+  // Upper dovetail tongue (mates into side-panel bottom horizontal groove)
+  |> line(endAbsolute = [
+       ux(s = sGroove + tongueNeckHalf, h = 0),
+       uy(s = sGroove + tongueNeckHalf, h = 0)
+     ])
+  |> line(endAbsolute = [
+       ux(s = sGroove + tongueBaseHalf, h = -tongueDepth),
+       uy(s = sGroove + tongueBaseHalf, h = -tongueDepth)
+     ])
+  |> line(endAbsolute = [
+       ux(s = sGroove - tongueBaseHalf, h = -tongueDepth),
+       uy(s = sGroove - tongueBaseHalf, h = -tongueDepth)
+     ])
+  |> line(endAbsolute = [
+       ux(s = sGroove - tongueNeckHalf, h = 0),
+       uy(s = sGroove - tongueNeckHalf, h = 0)
+     ])
+  // Seam vertex
+  |> line(endAbsolute = [0, 0])
+  // Lower dovetail tongue (mates into base.kcl horizontal rim groove)
+  |> line(endAbsolute = [0, -(sGroove - tongueNeckHalf)])
+  |> line(endAbsolute = [
+       -tongueDepth,
+       -(sGroove - tongueBaseHalf)
+     ])
+  |> line(endAbsolute = [
+       -tongueDepth,
+       -(sGroove + tongueBaseHalf)
+     ])
+  |> line(endAbsolute = [0, -(sGroove + tongueNeckHalf)])
+  |> close()
+
+bottomBracket = extrude(bracketProfile, length = bottomBracketLength)

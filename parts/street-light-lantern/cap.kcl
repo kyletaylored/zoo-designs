@@ -1,0 +1,169 @@
+// Street-Light Lantern (6-Inch All-Dovetail) — Tiered Victorian Roof Cap (Print 1x)
+// Print orientation: Upright, flat on XY (Z = 0 is the lower eaves rim).
+// 100% support-free on Bambu Lab X1C:
+// - 42.0 mm total height; lower vertical eaves rim = exact topWidth (86 mm).
+// - 4 horizontal outer-face dovetail grooves around the lower eaves rim (Z = 5.0 mm)
+// that lock to the 4 side panels via 4x top-bracket.kcl.
+// - All exterior roof slopes are 45 deg; hollow underside cavity tapers inward at 45 deg
+// to a small 14 mm hidden bridge inside the peak.
+@settings(defaultLengthUnit = mm, kclVersion = 2.0)
+
+import * from "params.kcl"
+
+// =============================================================================
+// 1. Derived Roof Cap Widths & Vertical Z Landmarks (Total = 42.0 mm)
+// =============================================================================
+capEavesWidth = topWidth // Flush with top outer face of the 4 side panels (86.0 mm)
+capInnerWidth = capEavesWidth - (2 * capEavesWall) // 70.0 mm open hollow underside
+
+
+capMainBaseWidth = capEavesWidth - 2.0 // 84.0 mm
+capMainTopWidth = capMainBaseWidth - (2 * capMainRoofHeight) // 34.0 mm
+capCupolaWidth = capMainTopWidth - 2.0 // 32.0 mm
+capFinialBaseWidth = capCupolaWidth - 2.0 // 30.0 mm
+
+
+// Vertical Z landmarks (10.5 + 25.0 + 2.0 + 4.5 = 42.0 mm)
+zEavesTop = capEavesHeight
+zMainTop = zEavesTop + capMainRoofHeight
+zCupolaTop = zMainTop + capCupolaHeight
+zCapTop = zCupolaTop + capFinialHeight
+
+// Hollow 45 deg interior cavity tapering from capInnerWidth (70 mm) at Z = zEavesTop
+// to a 14 mm hidden peak bridge at Z = 38.5 mm (leaving >= 5.75 mm wall everywhere)
+innerTopBridgeWidth = 14.0
+innerConeHeight = (capInnerWidth - innerTopBridgeWidth) / 2
+
+// =============================================================================
+// 2. Helper: Centered Square Sketch on Offset Plane
+// =============================================================================
+fn squareOnZ(z, width) {
+  h = width / 2
+  p = offsetPlane(XY, offset = z)
+  return startSketchOn(p)
+    |> startProfile(at = [-h, -h])
+    |> line(endAbsolute = [h, -h])
+    |> line(endAbsolute = [h, h])
+    |> line(endAbsolute = [-h, h])
+    |> close()
+}
+
+// =============================================================================
+// 3. Multi-Tier Victorian Outer Roof Shell
+// =============================================================================
+eavesRim = extrude(squareOnZ(z = 0, width = capEavesWidth), length = zEavesTop)
+
+mainRoofPyramid = loft([
+  squareOnZ(z = zEavesTop - 0.5, width = capMainBaseWidth + 1.0),
+  squareOnZ(z = zMainTop, width = capMainTopWidth)
+])
+
+cupolaCollar = extrude(squareOnZ(z = zMainTop - 0.5, width = capCupolaWidth), length = capCupolaHeight + 0.5)
+
+finialCap = loft([
+  squareOnZ(z = zCupolaTop - 0.5, width = capFinialBaseWidth + 1.0),
+  squareOnZ(z = zCapTop, width = capFinialTopWidth)
+])
+
+outerRoof = union([
+  eavesRim,
+  mainRoofPyramid,
+  cupolaCollar,
+  finialCap
+])
+
+// =============================================================================
+// 4. Hollow 45 deg Support-Free Underside Cavity
+// =============================================================================
+lowerCavityCutter = extrude(squareOnZ(z = -1, width = capInnerWidth), length = zEavesTop + 1.2)
+
+upperCavityCutter = loft([
+  squareOnZ(z = zEavesTop, width = capInnerWidth),
+  squareOnZ(z = zEavesTop + innerConeHeight, width = innerTopBridgeWidth)
+])
+
+// =============================================================================
+// 5. Four Horizontal Outer-Face Dovetail Grooves Around Lower Eaves Rim
+// Centered at Z = dovetailInsetFromEdge (5.0 mm).
+// =============================================================================
+zGroove = dovetailInsetFromEdge
+halfRim = capEavesWidth / 2
+neckHalf = dovetailNeckWidth / 2
+baseHalf = dovetailBaseWidth / 2
+grooveSpan = capEavesWidth + 10
+
+grooveRightCutter = startSketchOn(XZ)
+  |> startProfile(at = [halfRim + 0.5, zGroove - neckHalf])
+  |> line(endAbsolute = [halfRim + 0.5, zGroove + neckHalf])
+  |> line(endAbsolute = [halfRim, zGroove + neckHalf])
+  |> line(endAbsolute = [
+       halfRim - dovetailDepth,
+       zGroove + baseHalf
+     ])
+  |> line(endAbsolute = [
+       halfRim - dovetailDepth,
+       zGroove - baseHalf
+     ])
+  |> line(endAbsolute = [halfRim, zGroove - neckHalf])
+  |> close()
+  |> extrude(length = grooveSpan, symmetric = true)
+
+grooveLeftCutter = startSketchOn(XZ)
+  |> startProfile(at = [-halfRim - 0.5, zGroove - neckHalf])
+  |> line(endAbsolute = [-halfRim - 0.5, zGroove + neckHalf])
+  |> line(endAbsolute = [-halfRim, zGroove + neckHalf])
+  |> line(endAbsolute = [
+       -halfRim + dovetailDepth,
+       zGroove + baseHalf
+     ])
+  |> line(endAbsolute = [
+       -halfRim + dovetailDepth,
+       zGroove - baseHalf
+     ])
+  |> line(endAbsolute = [-halfRim, zGroove - neckHalf])
+  |> close()
+  |> extrude(length = grooveSpan, symmetric = true)
+
+grooveBackCutter = startSketchOn(YZ)
+  |> startProfile(at = [halfRim + 0.5, zGroove - neckHalf])
+  |> line(endAbsolute = [halfRim + 0.5, zGroove + neckHalf])
+  |> line(endAbsolute = [halfRim, zGroove + neckHalf])
+  |> line(endAbsolute = [
+       halfRim - dovetailDepth,
+       zGroove + baseHalf
+     ])
+  |> line(endAbsolute = [
+       halfRim - dovetailDepth,
+       zGroove - baseHalf
+     ])
+  |> line(endAbsolute = [halfRim, zGroove - neckHalf])
+  |> close()
+  |> extrude(length = grooveSpan, symmetric = true)
+
+grooveFrontCutter = startSketchOn(YZ)
+  |> startProfile(at = [-halfRim - 0.5, zGroove - neckHalf])
+  |> line(endAbsolute = [-halfRim - 0.5, zGroove + neckHalf])
+  |> line(endAbsolute = [-halfRim, zGroove + neckHalf])
+  |> line(endAbsolute = [
+       -halfRim + dovetailDepth,
+       zGroove + baseHalf
+     ])
+  |> line(endAbsolute = [
+       -halfRim + dovetailDepth,
+       zGroove - baseHalf
+     ])
+  |> line(endAbsolute = [-halfRim, zGroove - neckHalf])
+  |> close()
+  |> extrude(length = grooveSpan, symmetric = true)
+
+roofCap = subtract(
+  outerRoof,
+  tools = [
+    lowerCavityCutter,
+    upperCavityCutter,
+    grooveRightCutter,
+    grooveLeftCutter,
+    grooveBackCutter,
+    grooveFrontCutter
+  ],
+)

@@ -1,0 +1,162 @@
+// Street-Light Lantern (6-Inch All-Dovetail) — Tapered Side Panel (Print 4x)
+// Print orientation: Flat on XY (Z = 0 is the outer face, Z = panelThickness is the inner face).
+// Support-free on Bambu Lab X1C:
+// - Inner diffuser rabbet faces +Z (zero overhangs).
+// - Outer dovetail grooves on ALL 4 edges (left, right, bottom, top) widen upward at
+// 24.6 deg from vertical with a short 5.6 mm bridge.
+@settings(defaultLengthUnit = mm, kclVersion = 2.0)
+
+import * from "params.kcl"
+
+// =============================================================================
+// Helper: Half-width of trapezoid inset by perpendicular distance `inset` from
+// the left/right slanted edges at height `y` along the panel.
+// =============================================================================
+fn insetHalfWidth(@y, inset) {
+  return panelBottomWidth / 2 + y * tanSideTaper - (inset / cosSideTaper)
+}
+
+// =============================================================================
+// 1. Base Trapezoidal Frame with Open Central Window
+// Extended downward by `bevelRun` (0.60 mm) so the bottom 5.71 deg seating
+// bevel preserves the exact y = 0..slantHeight outer face (Z = 0).
+// =============================================================================
+bevelSlope = sinFaceTilt / cosFaceTilt
+bevelRun = panelThickness * bevelSlope
+botExtHalf = panelBottomWidth / 2 - (bevelRun * tanSideTaper)
+
+yWinBot = frameRailWidth
+yWinTop = slantHeight - frameRailWidth
+winBotHalf = insetHalfWidth(yWinBot, inset = frameRailWidth)
+winTopHalf = insetHalfWidth(yWinTop, inset = frameRailWidth)
+
+windowCutout = startSketchOn(XY)
+  |> startProfile(at = [-winBotHalf, yWinBot])
+  |> line(endAbsolute = [winBotHalf, yWinBot])
+  |> line(endAbsolute = [winTopHalf, yWinTop])
+  |> line(endAbsolute = [-winTopHalf, yWinTop])
+  |> close()
+
+panelProfile = startSketchOn(XY)
+  |> startProfile(at = [-botExtHalf, -bevelRun])
+  |> line(endAbsolute = [botExtHalf, -bevelRun])
+  |> line(endAbsolute = [panelTopWidth / 2, slantHeight])
+  |> line(endAbsolute = [-panelTopWidth / 2, slantHeight])
+  |> close()
+  |> subtract2d(tool = windowCutout)
+
+basePanel = extrude(panelProfile, length = panelThickness)
+
+// =============================================================================
+// 2. Inner Stepped Rabbet / Ledge for Translucent Diffuser Pane
+// Cut into the top (+Z) inner face to depth `diffuserThickness`.
+// =============================================================================
+rabbetInset = frameRailWidth - rabbetWidth
+yRabBot = rabbetInset
+yRabTop = slantHeight - rabbetInset
+rabBotHalf = insetHalfWidth(yRabBot, inset = rabbetInset)
+rabTopHalf = insetHalfWidth(yRabTop, inset = rabbetInset)
+
+rabbetPlane = offsetPlane(XY, offset = panelThickness - diffuserThickness)
+rabbetCutter = startSketchOn(rabbetPlane)
+  |> startProfile(at = [-rabBotHalf, yRabBot])
+  |> line(endAbsolute = [rabBotHalf, yRabBot])
+  |> line(endAbsolute = [rabTopHalf, yRabTop])
+  |> line(endAbsolute = [-rabTopHalf, yRabTop])
+  |> close()
+  |> extrude(length = diffuserThickness + 1)
+
+panelWithRabbet = subtract([basePanel], tools = [rabbetCutter])
+
+// =============================================================================
+// 3. Outer-Face Dovetail Grooves on ALL 4 Edges (Left, Right, Bottom, Top)
+// =============================================================================
+neckHalf = dovetailNeckWidth / 2
+baseHalf = dovetailBaseWidth / 2
+
+// Vertical (slanted) left & right groove cutters
+sideGrooveLength = cornerRidgeLength + 16
+yGrooveMid = slantHeight / 2
+xGrooveMid = (panelBottomWidth + panelTopWidth) / 4 - (dovetailInsetFromEdge / cosSideTaper)
+
+fn makeSlantedGrooveCutter(xMid, yawAngle) {
+  cutter = startSketchOn(XZ)
+    |> startProfile(at = [-neckHalf, -0.5])
+    |> line(endAbsolute = [neckHalf, -0.5])
+    |> line(endAbsolute = [neckHalf, 0])
+    |> line(endAbsolute = [baseHalf, dovetailDepth])
+    |> line(endAbsolute = [-baseHalf, dovetailDepth])
+    |> line(endAbsolute = [-neckHalf, 0])
+    |> close()
+    |> extrude(length = sideGrooveLength, symmetric = true)
+    |> rotate(roll = 0, pitch = 0, yaw = yawAngle)
+    |> translate(x = xMid, y = yGrooveMid, z = 0)
+  return cutter
+}
+
+rightGrooveCutter = makeSlantedGrooveCutter(xMid = xGrooveMid, yawAngle = -sideTaperAngle)
+leftGrooveCutter = makeSlantedGrooveCutter(xMid = -xGrooveMid, yawAngle = sideTaperAngle)
+
+// Horizontal bottom & top groove cutters (running parallel to X at Y = 5 and Y = slantHeight - 5)
+horizGrooveLength = panelTopWidth + 16
+
+fn makeHorizGrooveCutter(yCenter) {
+  // Sketch on YZ (local X = +Y along panel, local Y = +Z into panel), extrude along X
+  cutter = startSketchOn(YZ)
+    |> startProfile(at = [-neckHalf, -0.5])
+    |> line(endAbsolute = [neckHalf, -0.5])
+    |> line(endAbsolute = [neckHalf, 0])
+    |> line(endAbsolute = [baseHalf, dovetailDepth])
+    |> line(endAbsolute = [-baseHalf, dovetailDepth])
+    |> line(endAbsolute = [-neckHalf, 0])
+    |> close()
+    |> extrude(length = horizGrooveLength, symmetric = true)
+    |> translate(x = 0, y = yCenter, z = 0)
+  return cutter
+}
+
+bottomGrooveCutter = makeHorizGrooveCutter(yCenter = dovetailInsetFromEdge)
+topGrooveCutter = makeHorizGrooveCutter(yCenter = slantHeight - dovetailInsetFromEdge)
+
+// =============================================================================
+// 4. Exact 5.71 deg Bottom & Top Seating Bevels
+// Makes both end faces horizontal in assembled 3D coordinates (Z_world = 0
+// and Z_world = verticalHeight) so panels seat dead-flat on base.kcl and
+// flush under cap.kcl while keeping the Z = 0 outer face at y = 0..slantHeight.
+// =============================================================================
+bottomBevelCutter = startSketchOn(YZ)
+  |> startProfile(at = [-bevelRun - 2.0, -0.5])
+  |> line(endAbsolute = [0.5 * bevelSlope, -0.5])
+  |> line(endAbsolute = [
+       -(panelThickness + 0.5) * bevelSlope,
+       panelThickness + 0.5
+     ])
+  |> line(endAbsolute = [-bevelRun - 2.0, panelThickness + 0.5])
+  |> close()
+  |> extrude(length = horizGrooveLength, symmetric = true)
+
+topBevelCutter = startSketchOn(YZ)
+  |> startProfile(at = [slantHeight + 0.5 * bevelSlope, -0.5])
+  |> line(endAbsolute = [slantHeight + 2.0, -0.5])
+  |> line(endAbsolute = [
+       slantHeight + 2.0,
+       panelThickness + 0.5
+     ])
+  |> line(endAbsolute = [
+       slantHeight - ((panelThickness + 0.5) * bevelSlope),
+       panelThickness + 0.5
+     ])
+  |> close()
+  |> extrude(length = horizGrooveLength, symmetric = true)
+
+sidePanel = subtract(
+  panelWithRabbet,
+  tools = [
+    rightGrooveCutter,
+    leftGrooveCutter,
+    bottomGrooveCutter,
+    topGrooveCutter,
+    bottomBevelCutter,
+    topBevelCutter
+  ],
+)

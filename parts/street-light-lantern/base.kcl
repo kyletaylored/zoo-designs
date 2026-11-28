@@ -1,0 +1,179 @@
+// Street-Light Lantern (6-Inch All-Dovetail) — Stepped Victorian Base Plinth (Print 1x)
+// Print orientation: Upright, flat on XY (Z = 0). 100% support-free on Bambu Lab X1C.
+// Features:
+// - 20.0 mm tall 3-tier stepped Victorian plinth; upper vertical rim = exact bottomWidth (68 mm).
+// - 4 horizontal outer-face dovetail grooves around the upper rim (Z = 15.0 mm) that lock
+// to the 4 side panels via 4x bottom-bracket.kcl.
+// - Top LED tealight recess (39 mm dia x 3.5 mm deep).
+// - Bottom 3/4" prop pole socket (19.0 mm dia x 9.0 mm deep) with 45 deg support-free
+// conical transition into an 8.0 mm center wiring through-hole.
+@settings(defaultLengthUnit = mm, kclVersion = 2.0)
+
+import * from "params.kcl"
+
+// =============================================================================
+// 1. Derived Plinth Footprints & Vertical Z Landmarks (Total = 20.0 mm)
+// =============================================================================
+baseUpperWidth = bottomWidth // Flush with bottom outer face of the 4 side panels
+baseMidWidth = baseUpperWidth + baseFootFlare
+baseFootWidth = baseUpperWidth + 2 * baseFootFlare
+
+// Support-free 45 deg cone transition from pole socket to wire hole
+poleRadius = poleSocketDiameter / 2
+wireRadius = wireHoleDiameter / 2
+coneHeight = poleRadius - wireRadius
+
+zConeTop = poleSocketDepth + coneHeight // 9.0 + 5.5 = 14.5 mm
+zTealightFloor = baseTotalHeight - tealightRecessDepth // 20.0 - 3.5 = 16.5 mm (2.0 mm floor)
+
+
+// Outer stepped plinth tier heights (5 + 4 + 11 = 20.0 mm)
+tier1Height = baseLowerStepHeight
+tier2Height = baseMidStepHeight
+tier3Height = baseTotalHeight - tier1Height - tier2Height
+
+// =============================================================================
+// 2. Stepped 3-Tier Victorian Outer Plinth (auto-merged via face = END)
+// =============================================================================
+tier1Profile = startSketchOn(XY)
+  |> startProfile(at = [-baseFootWidth / 2, -baseFootWidth / 2])
+  |> line(endAbsolute = [baseFootWidth / 2, -baseFootWidth / 2])
+  |> line(endAbsolute = [baseFootWidth / 2, baseFootWidth / 2])
+  |> line(endAbsolute = [-baseFootWidth / 2, baseFootWidth / 2])
+  |> close()
+
+tier1 = extrude(tier1Profile, length = tier1Height)
+
+tier2Profile = startSketchOn(tier1, face = END)
+  |> startProfile(at = [-baseMidWidth / 2, -baseMidWidth / 2])
+  |> line(endAbsolute = [baseMidWidth / 2, -baseMidWidth / 2])
+  |> line(endAbsolute = [baseMidWidth / 2, baseMidWidth / 2])
+  |> line(endAbsolute = [-baseMidWidth / 2, baseMidWidth / 2])
+  |> close()
+
+tier2 = extrude(tier2Profile, length = tier2Height)
+
+tier3Profile = startSketchOn(tier2, face = END)
+  |> startProfile(at = [
+       -baseUpperWidth / 2,
+       -baseUpperWidth / 2
+     ])
+  |> line(endAbsolute = [
+       baseUpperWidth / 2,
+       -baseUpperWidth / 2
+     ])
+  |> line(endAbsolute = [baseUpperWidth / 2, baseUpperWidth / 2])
+  |> line(endAbsolute = [
+       -baseUpperWidth / 2,
+       baseUpperWidth / 2
+     ])
+  |> close()
+
+plinthSolid = extrude(tier3Profile, length = tier3Height)
+
+// =============================================================================
+// 3. Top LED Tealight Pocket & Bottom Pole Socket + 45 deg Cone + Wire Hole
+// =============================================================================
+tealightPlane = offsetPlane(XY, offset = zTealightFloor)
+tealightCutter = startSketchOn(tealightPlane)
+  |> circle(center = [0, 0], diameter = tealightDiameter)
+  |> extrude(length = tealightRecessDepth + 1)
+
+socketProfile = startSketchOn(XZ)
+  |> startProfile(at = [0, -1])
+  |> line(endAbsolute = [poleRadius, -1])
+  |> line(endAbsolute = [poleRadius, poleSocketDepth])
+  |> line(endAbsolute = [wireRadius, zConeTop])
+  |> line(endAbsolute = [wireRadius, zTealightFloor + 1])
+  |> line(endAbsolute = [0, zTealightFloor + 1])
+  |> close()
+
+socketCutter = revolve(socketProfile, angle = 360deg, axis = Y)
+
+// =============================================================================
+// 4. Four Horizontal Outer-Face Dovetail Grooves Around Upper Rim
+// Centered at Z = baseTotalHeight - dovetailInsetFromEdge (15.0 mm).
+// =============================================================================
+zGroove = baseTotalHeight - dovetailInsetFromEdge
+halfRim = baseUpperWidth / 2
+neckHalf = dovetailNeckWidth / 2
+baseHalf = dovetailBaseWidth / 2
+grooveSpan = baseUpperWidth + 10
+
+// Cutters on +X and -X faces (sketched on XZ, extruded symmetrically along Y)
+grooveRightCutter = startSketchOn(XZ)
+  |> startProfile(at = [halfRim + 0.5, zGroove - neckHalf])
+  |> line(endAbsolute = [halfRim + 0.5, zGroove + neckHalf])
+  |> line(endAbsolute = [halfRim, zGroove + neckHalf])
+  |> line(endAbsolute = [
+       halfRim - dovetailDepth,
+       zGroove + baseHalf
+     ])
+  |> line(endAbsolute = [
+       halfRim - dovetailDepth,
+       zGroove - baseHalf
+     ])
+  |> line(endAbsolute = [halfRim, zGroove - neckHalf])
+  |> close()
+  |> extrude(length = grooveSpan, symmetric = true)
+
+grooveLeftCutter = startSketchOn(XZ)
+  |> startProfile(at = [-halfRim - 0.5, zGroove - neckHalf])
+  |> line(endAbsolute = [-halfRim - 0.5, zGroove + neckHalf])
+  |> line(endAbsolute = [-halfRim, zGroove + neckHalf])
+  |> line(endAbsolute = [
+       -halfRim + dovetailDepth,
+       zGroove + baseHalf
+     ])
+  |> line(endAbsolute = [
+       -halfRim + dovetailDepth,
+       zGroove - baseHalf
+     ])
+  |> line(endAbsolute = [-halfRim, zGroove - neckHalf])
+  |> close()
+  |> extrude(length = grooveSpan, symmetric = true)
+
+// Cutters on +Y and -Y faces (sketched on YZ, extruded symmetrically along X)
+grooveBackCutter = startSketchOn(YZ)
+  |> startProfile(at = [halfRim + 0.5, zGroove - neckHalf])
+  |> line(endAbsolute = [halfRim + 0.5, zGroove + neckHalf])
+  |> line(endAbsolute = [halfRim, zGroove + neckHalf])
+  |> line(endAbsolute = [
+       halfRim - dovetailDepth,
+       zGroove + baseHalf
+     ])
+  |> line(endAbsolute = [
+       halfRim - dovetailDepth,
+       zGroove - baseHalf
+     ])
+  |> line(endAbsolute = [halfRim, zGroove - neckHalf])
+  |> close()
+  |> extrude(length = grooveSpan, symmetric = true)
+
+grooveFrontCutter = startSketchOn(YZ)
+  |> startProfile(at = [-halfRim - 0.5, zGroove - neckHalf])
+  |> line(endAbsolute = [-halfRim - 0.5, zGroove + neckHalf])
+  |> line(endAbsolute = [-halfRim, zGroove + neckHalf])
+  |> line(endAbsolute = [
+       -halfRim + dovetailDepth,
+       zGroove + baseHalf
+     ])
+  |> line(endAbsolute = [
+       -halfRim + dovetailDepth,
+       zGroove - baseHalf
+     ])
+  |> line(endAbsolute = [-halfRim, zGroove - neckHalf])
+  |> close()
+  |> extrude(length = grooveSpan, symmetric = true)
+
+basePlinth = subtract(
+  [plinthSolid],
+  tools = [
+    tealightCutter,
+    socketCutter,
+    grooveRightCutter,
+    grooveLeftCutter,
+    grooveBackCutter,
+    grooveFrontCutter
+  ],
+)

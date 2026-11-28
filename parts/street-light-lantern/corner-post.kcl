@@ -1,0 +1,182 @@
+// Street-Light Lantern (Phase 1) — Sliding Outer Corner Post / Mullion (Print 4x)
+// Print orientation: Standing upright on XY (Z = 0 is the integral bottom stop cap).
+// Extruded along +Z for crisp XY dovetail tongue accuracy and zero supports.
+// Recommended slicer setting: 5 mm outer brim for bed adhesion on tall slender profile.
+@settings(defaultLengthUnit = mm, kclVersion = 2.0)
+
+import * from "params.kcl"
+
+// =============================================================================
+// 1. Dovetail Tongue & Cross-Section Coordinates (perpendicular to corner ridge)
+// Origin (0, 0) = theoretical outer corner apex where adjacent panel faces meet.
+// +Y = outward corner bisector; -Y = inward toward lantern center.
+// =============================================================================
+// Map local right-face coordinates (s = distance along outer face from apex,
+// h = outward normal height from outer face; negative h = into dovetail groove)
+// into XY coordinates. Left side is exact X-mirror (-x, y).
+fn rx(s, h) {
+  return s * sinHalfDihedral + h * cosHalfDihedral
+}
+
+fn ry(s, h) {
+  return -s * cosHalfDihedral + h * sinHalfDihedral
+}
+
+// Groove center along each outer face from theoretical corner apex
+sGroove = cornerSetback + dovetailInsetFromEdge
+
+// Dovetail tongue dimensions reduced by slidingClearance (0.18 mm per side)
+tongueNeckHalf = dovetailNeckWidth / 2 - slidingClearance
+tongueBaseHalf = dovetailBaseWidth / 2 - slidingClearance
+tongueDepth = dovetailDepth - slidingClearance
+
+// Outer shell wing span & decorative corner apex chamfer
+sWingEnd = sGroove + dovetailNeckWidth / 2 + postWingExtension
+wingChamferRun = postShellThickness - postWingEdgeThickness
+sWingChamferTop = sWingEnd - wingChamferRun
+
+// Where the two outer planes (h = postShellThickness) meet on the +Y bisector:
+outerPeakY = postShellThickness / sinHalfDihedral
+chamferApexY = outerPeakY - postCornerChamfer
+
+// Intersection of horizontal chamfer line y = chamferApexY with the right outer plane
+// Line equation: x * cosHalfDihedral + y * sinHalfDihedral = postShellThickness
+chamferApexX = (postShellThickness - (chamferApexY * sinHalfDihedral)) / cosHalfDihedral
+
+// =============================================================================
+// 2. Integral Bottom Stop Cap (Z = 0 to Z = bottomStopThickness)
+// Matches the outer post profile and closes the bottom of the dovetail channels
+// so adjacent side panels slide down from the top and seat flush at Z = bottomStopThickness.
+// =============================================================================
+stopInnerS = sGroove + tongueBaseHalf
+stopInnerH = -tongueDepth
+
+bottomStopProfile = startSketchOn(XY)
+  |> startProfile(at = [-chamferApexX, chamferApexY])
+  |> line(endAbsolute = [chamferApexX, chamferApexY])
+  // Right outer profile
+  |> line(endAbsolute = [
+       rx(s = sWingChamferTop, h = postShellThickness),
+       ry(s = sWingChamferTop, h = postShellThickness)
+     ])
+  |> line(endAbsolute = [
+       rx(s = sWingEnd, h = postWingEdgeThickness),
+       ry(s = sWingEnd, h = postWingEdgeThickness)
+     ])
+  |> line(endAbsolute = [
+       rx(s = sWingEnd, h = 0),
+       ry(s = sWingEnd, h = 0)
+     ])
+  // Right bottom stop ledge (closes dovetail groove at bottom)
+  |> line(endAbsolute = [
+       rx(s = stopInnerS, h = 0),
+       ry(s = stopInnerS, h = 0)
+     ])
+  |> line(endAbsolute = [
+       rx(s = stopInnerS, h = stopInnerH),
+       ry(s = stopInnerS, h = stopInnerH)
+     ])
+  // Inner corner bridge
+  |> line(endAbsolute = [
+       0,
+       ry(s = cornerSetback, h = stopInnerH)
+     ])
+  // Left bottom stop ledge (mirror)
+  |> line(endAbsolute = [
+       -rx(s = stopInnerS, h = stopInnerH),
+       ry(s = stopInnerS, h = stopInnerH)
+     ])
+  |> line(endAbsolute = [
+       -rx(s = stopInnerS, h = 0),
+       ry(s = stopInnerS, h = 0)
+     ])
+  // Left outer profile (mirror)
+  |> line(endAbsolute = [
+       -rx(s = sWingEnd, h = 0),
+       ry(s = sWingEnd, h = 0)
+     ])
+  |> line(endAbsolute = [
+       -rx(s = sWingEnd, h = postWingEdgeThickness),
+       ry(s = sWingEnd, h = postWingEdgeThickness)
+     ])
+  |> line(endAbsolute = [
+       -rx(s = sWingChamferTop, h = postShellThickness),
+       ry(s = sWingChamferTop, h = postShellThickness)
+     ])
+  |> close()
+
+bottomStop = extrude(bottomStopProfile, length = bottomStopThickness)
+
+// =============================================================================
+// 3. Main Corner Post Body with Dual Dovetail Tongues
+// Sketched directly on the top (END) face of bottomStop so extrude merges
+// them into a single manifold solid along +Z for the full cornerRidgeLength.
+// =============================================================================
+postProfile = startSketchOn(bottomStop, face = END)
+  |> startProfile(at = [-chamferApexX, chamferApexY])
+  |> line(endAbsolute = [chamferApexX, chamferApexY])
+  // Right outer decorative chamfered profile
+  |> line(endAbsolute = [
+       rx(s = sWingChamferTop, h = postShellThickness),
+       ry(s = sWingChamferTop, h = postShellThickness)
+     ])
+  |> line(endAbsolute = [
+       rx(s = sWingEnd, h = postWingEdgeThickness),
+       ry(s = sWingEnd, h = postWingEdgeThickness)
+     ])
+  |> line(endAbsolute = [
+       rx(s = sWingEnd, h = 0),
+       ry(s = sWingEnd, h = 0)
+     ])
+  // Right seating face + dovetail tongue
+  |> line(endAbsolute = [
+       rx(s = sGroove + tongueNeckHalf, h = 0),
+       ry(s = sGroove + tongueNeckHalf, h = 0)
+     ])
+  |> line(endAbsolute = [
+       rx(s = sGroove + tongueBaseHalf, h = -tongueDepth),
+       ry(s = sGroove + tongueBaseHalf, h = -tongueDepth)
+     ])
+  |> line(endAbsolute = [
+       rx(s = sGroove - tongueBaseHalf, h = -tongueDepth),
+       ry(s = sGroove - tongueBaseHalf, h = -tongueDepth)
+     ])
+  |> line(endAbsolute = [
+       rx(s = sGroove - tongueNeckHalf, h = 0),
+       ry(s = sGroove - tongueNeckHalf, h = 0)
+     ])
+  // Inner corner apex (hides seam completely without interfering with panels)
+  |> line(endAbsolute = [0, 0])
+  // Left dovetail tongue + seating face (exact mirror)
+  |> line(endAbsolute = [
+       -rx(s = sGroove - tongueNeckHalf, h = 0),
+       ry(s = sGroove - tongueNeckHalf, h = 0)
+     ])
+  |> line(endAbsolute = [
+       -rx(s = sGroove - tongueBaseHalf, h = -tongueDepth),
+       ry(s = sGroove - tongueBaseHalf, h = -tongueDepth)
+     ])
+  |> line(endAbsolute = [
+       -rx(s = sGroove + tongueBaseHalf, h = -tongueDepth),
+       ry(s = sGroove + tongueBaseHalf, h = -tongueDepth)
+     ])
+  |> line(endAbsolute = [
+       -rx(s = sGroove + tongueNeckHalf, h = 0),
+       ry(s = sGroove + tongueNeckHalf, h = 0)
+     ])
+  // Left outer decorative chamfered profile (exact mirror)
+  |> line(endAbsolute = [
+       -rx(s = sWingEnd, h = 0),
+       ry(s = sWingEnd, h = 0)
+     ])
+  |> line(endAbsolute = [
+       -rx(s = sWingEnd, h = postWingEdgeThickness),
+       ry(s = sWingEnd, h = postWingEdgeThickness)
+     ])
+  |> line(endAbsolute = [
+       -rx(s = sWingChamferTop, h = postShellThickness),
+       ry(s = sWingChamferTop, h = postShellThickness)
+     ])
+  |> close()
+
+cornerPost = extrude(postProfile, length = cornerRidgeLength)
