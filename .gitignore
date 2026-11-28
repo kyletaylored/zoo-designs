@@ -1,0 +1,23 @@
+# Exported meshes and slicer outputs (regenerated from .kcl sources)
+exports/*
+!exports/.gitkeep
+*.stl
+*.3mf
+*.step
+*.stp
+*.obj
+*.gltf
+*.glb
+*.gcode
+
+# Local secrets and environment files
+.env
+.env.local
+*.secret
+
+# OS and editor metadata
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/

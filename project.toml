@@ -1,0 +1,8 @@
+[settings.app]
+stream_idle_mode = true
+
+[settings.modeling]
+base_unit = "mm"
+enable_ssao = true
+fixed_size_grid = false
+highlight_edges = true

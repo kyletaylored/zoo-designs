@@ -1,0 +1,11 @@
+{
+  "name": "zoo-mcp",
+  "displayName": "Zoo Design Studio MCP",
+  "description": "Connects Antigravity to the Zoo MCP server (uvx zoo-mcp) for executing, linting, formatting, and looking up KCL CAD models.",
+  "version": "1.0.0",
+  "suggestedPrompts": [
+    "Design a 3D-printable bracket with M3 mounting holes in parts/",
+    "Validate and format all KCL files using Zoo MCP",
+    "Add a heat-set insert boss and chamfered base to my part"
+  ]
+}

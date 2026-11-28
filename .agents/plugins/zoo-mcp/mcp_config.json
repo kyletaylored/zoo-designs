@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "zoo-mcp": {
+      "command": "uvx",
+      "args": ["zoo-mcp"]
+    }
+  }
+}

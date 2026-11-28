@@ -1,0 +1,31 @@
+// Shared 3D Printing Constants & Standard Hardware Dimensions (all in mm)
+// Import or reference these values when building custom parts for FDM/FFF printing.
+@settings(defaultLengthUnit = mm, kclVersion = 2.0)
+
+// Printer & FDM process defaults (Bambu Lab X1C, 0.4 mm nozzle, 0.2 mm layer height)
+export buildPlateX = 256
+export buildPlateY = 256
+export buildPlateZ = 256
+export safeBuildSpan = 250        // Leaves margin for X1C filament cutter exclusion zone
+export nozzleDiameter = 0.4
+export layerHeight = 0.2
+export minWallThickness = 1.2     // 3 perimeters minimum
+export structuralWall = 2.0       // 5 perimeters for load-bearing parts
+export bottomChamfer = 0.6        // Reduces elephant's foot on bed-contact edges
+
+// Fit clearances (per side, tuned for Bambu Lab X1C accuracy)
+export clearancePressFit = 0.1
+export clearanceSnug = 0.18
+export clearanceLoose = 0.3
+
+// Metric clearance hole diameters (normal fit for 3D printing)
+export m2ClearanceDia = 2.4
+export m3ClearanceDia = 3.4
+export m4ClearanceDia = 4.5
+export m5ClearanceDia = 5.5
+
+// Metric heat-set insert bore diameters (standard brass inserts)
+export m2InsertDia = 3.2
+export m3InsertDia = 4.6
+export m4InsertDia = 5.6
+export m5InsertDia = 6.4

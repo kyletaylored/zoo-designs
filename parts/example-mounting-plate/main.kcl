@@ -1,0 +1,30 @@
+// Example Parametric 3D-Printable Mounting Plate
+// Open this project in Zoo Design Studio (https://zoo.dev) to inspect and edit live.
+@settings(defaultLengthUnit = mm, kclVersion = 2.0)
+
+// --- Key Parameters (mm) ---
+plateLength = 60
+plateWidth = 30
+plateThickness = 4
+cornerRadius = 4
+
+// M3 mounting holes (3.4 mm clearance diameter for 3D printing)
+holeDiameter = 3.4
+holeSpacingX = 44
+holeInsetY = 15
+
+// --- Geometry ---
+baseSketch = startSketchOn(XY)
+  |> startProfile(at = [-plateLength / 2, -plateWidth / 2])
+  |> angledLine(angle = 0, length = plateLength, tag = $edgeBottom)
+  |> angledLine(angle = 90, length = plateWidth, tag = $edgeRight)
+  |> angledLine(angle = 180, length = plateLength, tag = $edgeTop)
+  |> close(tag = $edgeLeft)
+
+// Cut two M3 mounting holes symmetrically along X
+withHoles = baseSketch
+  |> subtract2d(tool = circle(center = [-holeSpacingX / 2, 0], diameter = holeDiameter))
+  |> subtract2d(tool = circle(center = [holeSpacingX / 2, 0], diameter = holeDiameter))
+
+// Extrude upwards from Z = 0 (flat base on build plate)
+mountingPlate = extrude(withHoles, length = plateThickness)
