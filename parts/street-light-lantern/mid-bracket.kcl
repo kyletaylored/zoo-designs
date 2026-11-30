@@ -1,0 +1,109 @@
+// Street-Light Lantern (Symmetrical Diamond) — Horizontal Middle Waist Bracket (Print 4x)
+// Print orientation: Standing upright on XY (Z = 0 to Z = midBracketLength).
+// Extruded along +Z for crisp XY twin-dovetail tongue accuracy and zero supports.
+// Bridges the wide 105 mm middle waist where a lower side-panel (+14.93 deg tilt) meets an
+// upper side-panel (-14.93 deg tilt) across an exact 29.86 deg symmetric convex outer bend.
+// Length is trimmed to clear the left & right corner-post wings by 1.0 mm per side.
+@settings(defaultLengthUnit = mm, kclVersion = 2.0)
+
+import * from "params.kcl"
+
+// =============================================================================
+// 1. Exact Symmetric 29.86 deg Twin-Dovetail Cross-Section Coordinates (on XY)
+// Origin (0, 0) = wide middle seam where lower & upper side-panels meet.
+// +X = outward from diamond waist; +Y = upward (upper panel); -Y = downward (lower panel).
+// =============================================================================
+tongueNeckHalf = dovetailNeckWidth / 2 - slidingClearance
+tongueBaseHalf = dovetailBaseWidth / 2 - slidingClearance
+tongueDepth = dovetailDepth - slidingClearance
+
+sGroove = dovetailInsetFromEdge
+sEnd = sGroove + dovetailNeckWidth / 2 + horizBracketEdgeMargin
+chamferRun = horizBracketShellThickness - horizBracketEdgeThickness
+sChamfer = sEnd - chamferRun
+
+// Local-to-XY mapping for lower panel face (s >= 0 = distance down along panel from waist,
+// h = outward normal height; negative h = into panel dovetail groove).
+// Upper panel face is exact Y-mirror (x, -y).
+fn lx(s, h) {
+  return -s * sinFaceTilt + h * cosFaceTilt
+}
+
+fn ly(s, h) {
+  return -s * cosFaceTilt - (h * sinFaceTilt)
+}
+
+// Where the upper & lower outer flat planes (h = horizBracketShellThickness) meet on Y = 0:
+outerApexX = horizBracketShellThickness / cosFaceTilt
+
+// =============================================================================
+// 2. Extruded Horizontal Middle Waist Bracket
+// =============================================================================
+bracketProfile = startSketchOn(XY)
+  // Start at lower panel outer chamfered edge
+  |> startProfile(at = [
+       lx(s = sEnd, h = 0),
+       ly(s = sEnd, h = 0)
+     ])
+  |> line(endAbsolute = [
+       lx(s = sEnd, h = horizBracketEdgeThickness),
+       ly(s = sEnd, h = horizBracketEdgeThickness)
+     ])
+  |> line(endAbsolute = [
+       lx(s = sChamfer, h = horizBracketShellThickness),
+       ly(s = sChamfer, h = horizBracketShellThickness)
+     ])
+  // Outer convex 29.86 deg Victorian waist crease
+  |> line(endAbsolute = [outerApexX, 0])
+  // Upper panel outer chamfered profile (exact Y-mirror)
+  |> line(endAbsolute = [
+       lx(s = sChamfer, h = horizBracketShellThickness),
+       -ly(s = sChamfer, h = horizBracketShellThickness)
+     ])
+  |> line(endAbsolute = [
+       lx(s = sEnd, h = horizBracketEdgeThickness),
+       -ly(s = sEnd, h = horizBracketEdgeThickness)
+     ])
+  |> line(endAbsolute = [
+       lx(s = sEnd, h = 0),
+       -ly(s = sEnd, h = 0)
+     ])
+  // Upper dovetail tongue (mates into upper side-panel wide-end groove)
+  |> line(endAbsolute = [
+       lx(s = sGroove + tongueNeckHalf, h = 0),
+       -ly(s = sGroove + tongueNeckHalf, h = 0)
+     ])
+  |> line(endAbsolute = [
+       lx(s = sGroove + tongueBaseHalf, h = -tongueDepth),
+       -ly(s = sGroove + tongueBaseHalf, h = -tongueDepth)
+     ])
+  |> line(endAbsolute = [
+       lx(s = sGroove - tongueBaseHalf, h = -tongueDepth),
+       -ly(s = sGroove - tongueBaseHalf, h = -tongueDepth)
+     ])
+  |> line(endAbsolute = [
+       lx(s = sGroove - tongueNeckHalf, h = 0),
+       -ly(s = sGroove - tongueNeckHalf, h = 0)
+     ])
+  // Middle seam vertex
+  |> line(endAbsolute = [0, 0])
+  // Lower dovetail tongue (mates into lower side-panel wide-end groove)
+  |> line(endAbsolute = [
+       lx(s = sGroove - tongueNeckHalf, h = 0),
+       ly(s = sGroove - tongueNeckHalf, h = 0)
+     ])
+  |> line(endAbsolute = [
+       lx(s = sGroove - tongueBaseHalf, h = -tongueDepth),
+       ly(s = sGroove - tongueBaseHalf, h = -tongueDepth)
+     ])
+  |> line(endAbsolute = [
+       lx(s = sGroove + tongueBaseHalf, h = -tongueDepth),
+       ly(s = sGroove + tongueBaseHalf, h = -tongueDepth)
+     ])
+  |> line(endAbsolute = [
+       lx(s = sGroove + tongueNeckHalf, h = 0),
+       ly(s = sGroove + tongueNeckHalf, h = 0)
+     ])
+  |> close()
+
+midBracket = extrude(bracketProfile, length = midBracketLength)

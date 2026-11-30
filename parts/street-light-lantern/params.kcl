@@ -1,26 +1,31 @@
-// Street-Light Lantern (6-Inch All-Dovetail Single-Tier) — Shared Parameters & Frustum Math
+// Street-Light Lantern (Symmetrical Diamond All-Dovetail) — Shared Parameters & Frustum Math
 // Target printer: Bambu Lab X1C (0.4 mm nozzle, 0.2 mm layer height, 256 x 256 x 256 mm)
-// Total assembled height: 20 (base) + 90 (lantern body) + 42 (roof cap) = 152.0 mm (5.98 in)
+// Assembled geometry:
+// - Diamond body: 8x identical side-panel.kcl (4 bottom + 4 top), 57 mm ends -> 105 mm middle waist
+// - Total height: 20 (base) + 90 (lower) + 90 (upper) + 34 (cap) = 234.0 mm (9.21 in)
 @settings(defaultLengthUnit = mm, kclVersion = 2.0)
 
 // =============================================================================
-// 1. Primary Frustum & Panel Dimensions (user-tunable, mm)
+// 1. Primary Diamond Frustum & Panel Dimensions (user-tunable, mm)
+// 5" wide at middle waist (127.0 mm), 3" wide at ends (76.2 mm), 4" tall (101.6 mm)
 // =============================================================================
-export bottomWidth = 68.0
-export topWidth = 86.0
-export verticalHeight = 90.0
+export narrowWidth = 76.2 // 3.0" width at top & bottom ends (mates to base.kcl & cap.kcl)
+export wideWidth = 127.0 // 5.0" width at middle diamond waist
+export bottomWidth = narrowWidth // Alias used by side-panel.kcl & diffuser-pane.kcl
+export topWidth = wideWidth // Alias used by side-panel.kcl & diffuser-pane.kcl
+export verticalHeight = 101.6 // 4.0" vertical height per panel (8.0" / 203.2 mm diamond body)
 export panelThickness = 6.0
 export frameRailWidth = 11.0
 
 // =============================================================================
-// 2. Shared Dovetail Joint Parameters (ALL 12 edges: 4 vertical + 8 horizontal)
+// 2. Shared Dovetail Joint Parameters (ALL edges: corners, mid waist, top/bottom)
 // Wall slope = 24.6 deg from vertical (100% support-free on X1C)
 // =============================================================================
 export dovetailDepth = 2.4
 export dovetailNeckWidth = 3.4
 export dovetailBaseWidth = 5.6
-export dovetailInsetFromEdge = 5.0 // Distance from outer edge/seam to groove centerline
-export slidingClearance = 0.18 // Per-side X1C snug sliding clearance
+export dovetailInsetFromEdge = 5.5 // Keeps >= 2.06 mm wall even at 14.93 deg wide-end bevel
+export slidingClearance = 0.18 // Confirmed good snug sliding fit on X1C
 
 
 // =============================================================================
@@ -31,7 +36,7 @@ export rabbetWidth = 2.8
 export diffuserClearance = 0.25
 
 // =============================================================================
-// 4. Vertical Corner Post Parameters (4x)
+// 4. Vertical Corner Post Parameters (8x: 4 bottom + 4 top)
 // =============================================================================
 export postShellThickness = 3.0 // Structural outer wall over dovetail tongues
 export postWingExtension = 2.5 // Wing overlap beyond dovetail groove outer neck
@@ -42,11 +47,11 @@ export cornerInnerClearance = 0.25 // Per-side internal clearance between adjace
 
 
 // =============================================================================
-// 5. Horizontal Top & Bottom Seam Bracket Parameters (4x bottom + 4x top)
+// 5. Horizontal Seam Bracket Parameters (4x mid-bracket + 8x end-bracket)
 // =============================================================================
 export horizBracketShellThickness = 3.0 // Outer structural shell thickness
 export horizBracketEdgeThickness = 1.5 // Chamfered outer edge thickness
-export horizBracketEdgeMargin = 2.5 // Margin beyond groove neck on base/cap & panel
+export horizBracketEdgeMargin = 2.5 // Margin beyond groove neck on mating parts
 export horizBracketEndClearance = 1.0 // End clearance to left/right corner-post wings
 
 
@@ -54,7 +59,7 @@ export horizBracketEndClearance = 1.0 // End clearance to left/right corner-post
 // 6. Base Plinth & Dual-Purpose Lighting/Prop Mount Parameters (20.0 mm tall)
 // =============================================================================
 export baseTotalHeight = 20.0
-export baseFootFlare = 5.0 // Extra per-side flare on lower Victorian plinth tier
+export baseFootFlare = 7.0 // Extra per-side flare for stable 71 mm foot
 export baseLowerStepHeight = 5.0 // Lower plinth vertical band height
 export baseMidStepHeight = 4.0 // Mid plinth vertical band height
 export tealightDiameter = 39.0 // Standard LED tealight diameter
@@ -65,35 +70,36 @@ export wireHoleDiameter = 8.0 // Center through-hole for wiring (45 deg cone tra
 
 
 // =============================================================================
-// 7. Roof Cap Parameters (42.0 mm tall, 45 deg slopes, support-free)
+// 7. Roof Cap Parameters (41.0 mm tall, 45 deg slopes, support-free)
 // =============================================================================
-export capEavesHeight = 10.5 // Vertical eaves rim carrying the 4 horizontal dovetail grooves
-export capEavesWall = 8.0 // Horizontal eaves wall thickness (5.6 mm solid behind groove)
-export capMainRoofHeight = 25.0 // Main 45 deg pyramidal roof rise
+export capEavesHeight = 11.0 // Vertical 76.2 mm (3") eaves rim carrying 4 horizontal grooves
+export capEavesWall = 6.0 // Horizontal eaves wall thickness (3.6 mm solid behind groove)
+export capMainRoofHeight = 22.0 // Main 45 deg pyramidal roof rise
 export capCupolaHeight = 2.0 // Upper Victorian cupola collar height
-export capFinialHeight = 4.5 // Top finial cap height
-export capFinialTopWidth = 10.0 // Flat top width of finial cap
+export capFinialHeight = 6.0 // Top finial spire height
+export capFinialTopWidth = 8.0 // Flat top width of finial spire
 
 
 // =============================================================================
 // 8. Exact 4-Sided Square Frustum Derived Geometry
 // =============================================================================
-export halfExpand = (topWidth - bottomWidth) / 2
-export slantHeight = sqrt(verticalHeight * verticalHeight + halfExpand * halfExpand)
-export cornerRidgeLength = sqrt(verticalHeight * verticalHeight + 2 * halfExpand * halfExpand)
+export halfExpand = (wideWidth - narrowWidth) / 2 // 24.0 mm
+export slantHeight = sqrt(verticalHeight * verticalHeight + halfExpand * halfExpand) // 93.15 mm
+export cornerRidgeLength = sqrt(verticalHeight * verticalHeight + 2 * halfExpand * halfExpand) // 96.19 mm
 
-// In-plane taper angle of panel left/right edges relative to vertical centerline
+
+// In-plane taper angle of panel left/right edges relative to vertical centerline (14.45 deg)
 export sideTaperAngle = atan(halfExpand / slantHeight)
 export cosSideTaper = slantHeight / cornerRidgeLength
 export sinSideTaper = halfExpand / cornerRidgeLength
 export tanSideTaper = halfExpand / slantHeight
 
-// Outward tilt angle of each panel face relative to vertical (5.71 deg)
+// Outward tilt angle of each panel face relative to vertical (14.93 deg)
 export faceTiltAngle = atan(halfExpand / verticalHeight)
 export cosFaceTilt = verticalHeight / slantHeight
 export sinFaceTilt = halfExpand / slantHeight
 
-// Exact interior dihedral angle between two adjacent outer faces (~90.57 deg)
+// Exact interior dihedral angle between two adjacent outer faces (93.81 deg)
 export dihedralAngle = acos(-(halfExpand * halfExpand) / (slantHeight * slantHeight))
 export halfDihedralAngle = dihedralAngle / 2
 export sinHalfDihedral = sin(halfDihedralAngle)
@@ -103,13 +109,13 @@ export tanHalfDihedral = sinHalfDihedral / cosHalfDihedral
 // Panel outer edge setback from theoretical corner apex so 6 mm panels clear internally
 export cornerSetback = panelThickness / tanHalfDihedral + cornerInnerClearance / sinHalfDihedral
 export horizontalSetback = cornerSetback / cosSideTaper
-export panelBottomWidth = bottomWidth - (2 * horizontalSetback)
-export panelTopWidth = topWidth - (2 * horizontalSetback)
+export panelBottomWidth = narrowWidth - (2 * horizontalSetback)
+export panelTopWidth = wideWidth - (2 * horizontalSetback)
 
-// Horizontal span of each corner-post wing along bottom/top edges (for zero collision)
+// Horizontal span of each corner-post wing along narrow/wide edges (for zero collision)
 export cornerWingSpanPerp = cornerSetback + dovetailInsetFromEdge + dovetailNeckWidth / 2 + postWingExtension
 export cornerWingHorizontalSpan = cornerWingSpanPerp / cosSideTaper
 
 // Exact horizontal bracket lengths (trimmed to clear left & right corner-post wings)
-export bottomBracketLength = bottomWidth - (2 * cornerWingHorizontalSpan) - (2 * horizBracketEndClearance)
-export topBracketLength = topWidth - (2 * cornerWingHorizontalSpan) - (2 * horizBracketEndClearance)
+export midBracketLength = wideWidth - (2 * cornerWingHorizontalSpan) - (2 * horizBracketEndClearance)
+export endBracketLength = narrowWidth - (2 * cornerWingHorizontalSpan) - (2 * horizBracketEndClearance)

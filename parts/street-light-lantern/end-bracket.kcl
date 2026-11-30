@@ -1,16 +1,17 @@
-// Street-Light Lantern (6-Inch All-Dovetail) — Horizontal Bottom Seam Bracket (Print 4x)
-// Print orientation: Standing upright on XY (Z = 0 to Z = bottomBracketLength).
+// Street-Light Lantern (Symmetrical Diamond) — Horizontal End Seam Bracket (Print 8x: 4 bottom + 4 top)
+// Print orientation: Standing upright on XY (Z = 0 to Z = endBracketLength).
 // Extruded along +Z for crisp XY twin-dovetail tongue accuracy and zero supports.
-// Bridges the vertical upper rim of base.kcl and the 5.71 deg tilted outer face of side-panel.kcl,
-// trimmed to clear the left & right vertical corner-post wings by 1.0 mm per side.
+// Bridges the vertical 57 mm rim (base.kcl or cap.kcl) and the 14.93 deg tilted narrow end of
+// side-panel.kcl across an exact 165.07 deg concave outer bend (flip upside-down for top cap seam).
+// Length is trimmed to clear the left & right corner-post wings by 1.0 mm per side.
 @settings(defaultLengthUnit = mm, kclVersion = 2.0)
 
 import * from "params.kcl"
 
 // =============================================================================
-// 1. Exact Twin-Dovetail Cross-Section Coordinates (on XY)
-// Origin (0, 0) = bottom seam where vertical base rim meets tilted side-panel.
-// +X = outward from lantern; +Y = upward along lantern; -Y = downward along base.
+// 1. Exact 165.07 deg Twin-Dovetail Cross-Section Coordinates (on XY)
+// Origin (0, 0) = narrow seam where vertical base/cap rim meets tilted side-panel.
+// +X = outward from lantern; +Y = along tilted panel; -Y = along vertical base/cap rim.
 // =============================================================================
 tongueNeckHalf = dovetailNeckWidth / 2 - slidingClearance
 tongueBaseHalf = dovetailBaseWidth / 2 - slidingClearance
@@ -21,7 +22,7 @@ sEnd = sGroove + dovetailNeckWidth / 2 + horizBracketEdgeMargin
 chamferRun = horizBracketShellThickness - horizBracketEdgeThickness
 sChamfer = sEnd - chamferRun
 
-// Local-to-XY mapping for upper tilted panel face (s = distance up along panel,
+// Local-to-XY mapping for tilted panel face (s >= 0 = distance along panel from seam,
 // h = outward normal height; negative h = into panel dovetail groove)
 fn ux(s, h) {
   return s * sinFaceTilt + h * cosFaceTilt
@@ -31,16 +32,23 @@ fn uy(s, h) {
   return s * cosFaceTilt - (h * sinFaceTilt)
 }
 
+// Exact intersection of vertical outer plane (x = H) and tilted outer plane
+// (x * cosFaceTilt - y * sinFaceTilt = H)
+outerCreaseY = -horizBracketShellThickness * (1 - cosFaceTilt) / sinFaceTilt
+
 // =============================================================================
-// 2. Extruded Horizontal Bottom Seam Bracket
+// 2. Extruded Horizontal End Seam Bracket (identical for base & cap when flipped)
 // =============================================================================
 bracketProfile = startSketchOn(XY)
-  // Start at lower (base) outer chamfered edge
+  // Start at vertical rim outer chamfered edge
   |> startProfile(at = [0, -sEnd])
   |> line(endAbsolute = [horizBracketEdgeThickness, -sEnd])
   |> line(endAbsolute = [horizBracketShellThickness, -sChamfer])
-  // Outer flat face across the slight 5.71 deg seam bend
-  |> line(endAbsolute = [horizBracketShellThickness, 0])
+  // Outer flat face across the exact 165.07 deg concave seam bend
+  |> line(endAbsolute = [
+       horizBracketShellThickness,
+       outerCreaseY
+     ])
   |> line(endAbsolute = [
        ux(s = sChamfer, h = horizBracketShellThickness),
        uy(s = sChamfer, h = horizBracketShellThickness)
@@ -53,7 +61,7 @@ bracketProfile = startSketchOn(XY)
        ux(s = sEnd, h = 0),
        uy(s = sEnd, h = 0)
      ])
-  // Upper dovetail tongue (mates into side-panel bottom horizontal groove)
+  // Panel dovetail tongue (mates into side-panel narrow-end horizontal groove)
   |> line(endAbsolute = [
        ux(s = sGroove + tongueNeckHalf, h = 0),
        uy(s = sGroove + tongueNeckHalf, h = 0)
@@ -72,7 +80,7 @@ bracketProfile = startSketchOn(XY)
      ])
   // Seam vertex
   |> line(endAbsolute = [0, 0])
-  // Lower dovetail tongue (mates into base.kcl horizontal rim groove)
+  // Base/cap dovetail tongue (mates into vertical 57 mm rim horizontal groove)
   |> line(endAbsolute = [0, -(sGroove - tongueNeckHalf)])
   |> line(endAbsolute = [
        -tongueDepth,
@@ -85,4 +93,4 @@ bracketProfile = startSketchOn(XY)
   |> line(endAbsolute = [0, -(sGroove + tongueNeckHalf)])
   |> close()
 
-bottomBracket = extrude(bracketProfile, length = bottomBracketLength)
+endBracket = extrude(bracketProfile, length = endBracketLength)

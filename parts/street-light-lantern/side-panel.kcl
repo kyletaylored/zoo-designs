@@ -74,28 +74,39 @@ panelWithRabbet = subtract([basePanel], tools = [rabbetCutter])
 neckHalf = dovetailNeckWidth / 2
 baseHalf = dovetailBaseWidth / 2
 
-// Vertical (slanted) left & right groove cutters
-sideGrooveLength = cornerRidgeLength + 16
-yGrooveMid = slantHeight / 2
-xGrooveMid = (panelBottomWidth + panelTopWidth) / 4 - (dovetailInsetFromEdge / cosSideTaper)
+// Vertical (slanted) left & right groove cutters built via exact loft between
+// two XZ-parallel planes (avoids rotate/translate ambiguity and guarantees exact
+// perpendicular dovetail cross-section along both 14.45 deg slanted edges).
+// Note: XZ plane normal points toward -Y in KCL, so offset = -y places plane at +y.
+yLo = -8.0
+yHi = slantHeight + 8.0
+neckHalfX = neckHalf / cosSideTaper
+baseHalfX = baseHalf / cosSideTaper
 
-fn makeSlantedGrooveCutter(xMid, yawAngle) {
-  cutter = startSketchOn(XZ)
-    |> startProfile(at = [-neckHalf, -0.5])
-    |> line(endAbsolute = [neckHalf, -0.5])
-    |> line(endAbsolute = [neckHalf, 0])
-    |> line(endAbsolute = [baseHalf, dovetailDepth])
-    |> line(endAbsolute = [-baseHalf, dovetailDepth])
-    |> line(endAbsolute = [-neckHalf, 0])
+xRightLo = insetHalfWidth(yLo, inset = dovetailInsetFromEdge)
+xRightHi = insetHalfWidth(yHi, inset = dovetailInsetFromEdge)
+
+fn dovetailSectionOnY(yPos, xCenter) {
+  p = offsetPlane(XZ, offset = -yPos)
+  return startSketchOn(p)
+    |> startProfile(at = [xCenter - neckHalfX, -0.5])
+    |> line(endAbsolute = [xCenter + neckHalfX, -0.5])
+    |> line(endAbsolute = [xCenter + neckHalfX, 0])
+    |> line(endAbsolute = [xCenter + baseHalfX, dovetailDepth])
+    |> line(endAbsolute = [xCenter - baseHalfX, dovetailDepth])
+    |> line(endAbsolute = [xCenter - neckHalfX, 0])
     |> close()
-    |> extrude(length = sideGrooveLength, symmetric = true)
-    |> rotate(roll = 0, pitch = 0, yaw = yawAngle)
-    |> translate(x = xMid, y = yGrooveMid, z = 0)
-  return cutter
 }
 
-rightGrooveCutter = makeSlantedGrooveCutter(xMid = xGrooveMid, yawAngle = -sideTaperAngle)
-leftGrooveCutter = makeSlantedGrooveCutter(xMid = -xGrooveMid, yawAngle = sideTaperAngle)
+rightGrooveCutter = loft([
+  dovetailSectionOnY(yPos = yLo, xCenter = xRightLo),
+  dovetailSectionOnY(yPos = yHi, xCenter = xRightHi)
+])
+
+leftGrooveCutter = loft([
+  dovetailSectionOnY(yPos = yLo, xCenter = -xRightLo),
+  dovetailSectionOnY(yPos = yHi, xCenter = -xRightHi)
+])
 
 // Horizontal bottom & top groove cutters (running parallel to X at Y = 5 and Y = slantHeight - 5)
 horizGrooveLength = panelTopWidth + 16
@@ -103,11 +114,11 @@ horizGrooveLength = panelTopWidth + 16
 fn makeHorizGrooveCutter(yCenter) {
   // Sketch on YZ (local X = +Y along panel, local Y = +Z into panel), extrude along X
   cutter = startSketchOn(YZ)
-    |> startProfile(at = [-neckHalf, -0.5])
-    |> line(endAbsolute = [neckHalf, -0.5])
+    |> startProfile(at = [-neckHalf, -0.6])
+    |> line(endAbsolute = [neckHalf, -0.6])
     |> line(endAbsolute = [neckHalf, 0])
-    |> line(endAbsolute = [baseHalf, dovetailDepth])
-    |> line(endAbsolute = [-baseHalf, dovetailDepth])
+    |> line(endAbsolute = [baseHalf, dovetailDepth + 0.02])
+    |> line(endAbsolute = [-baseHalf, dovetailDepth + 0.02])
     |> line(endAbsolute = [-neckHalf, 0])
     |> close()
     |> extrude(length = horizGrooveLength, symmetric = true)
@@ -149,14 +160,6 @@ topBevelCutter = startSketchOn(YZ)
   |> close()
   |> extrude(length = horizGrooveLength, symmetric = true)
 
-sidePanel = subtract(
-  panelWithRabbet,
-  tools = [
-    rightGrooveCutter,
-    leftGrooveCutter,
-    bottomGrooveCutter,
-    topGrooveCutter,
-    bottomBevelCutter,
-    topBevelCutter
-  ],
-)
+panelWithSideGrooves = subtract(panelWithRabbet, tools = [rightGrooveCutter, leftGrooveCutter])
+panelWithAllGrooves = subtract(panelWithSideGrooves, tools = [bottomGrooveCutter, topGrooveCutter])
+sidePanel = subtract(panelWithAllGrooves, tools = [bottomBevelCutter, topBevelCutter])

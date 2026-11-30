@@ -1,37 +1,37 @@
-// Street-Light Lantern (6-Inch All-Dovetail) — Tiered Victorian Roof Cap (Print 1x)
+// Street-Light Lantern (Symmetrical Diamond) — Tiered Victorian Roof Cap (Print 1x)
 // Print orientation: Upright, flat on XY (Z = 0 is the lower eaves rim).
 // 100% support-free on Bambu Lab X1C:
-// - 42.0 mm total height; lower vertical eaves rim = exact topWidth (86 mm).
-// - 4 horizontal outer-face dovetail grooves around the lower eaves rim (Z = 5.0 mm)
-// that lock to the 4 side panels via 4x top-bracket.kcl.
+// - 34.0 mm total height; lower vertical eaves rim = exact narrowWidth (57 mm).
+// - 4 horizontal outer-face dovetail grooves around the lower eaves rim (Z = 5.5 mm)
+// that lock to the 4 upper side panels via 4x end-bracket.kcl.
 // - All exterior roof slopes are 45 deg; hollow underside cavity tapers inward at 45 deg
-// to a small 14 mm hidden bridge inside the peak.
+// to a small 10 mm hidden bridge inside the peak.
 @settings(defaultLengthUnit = mm, kclVersion = 2.0)
 
 import * from "params.kcl"
 
 // =============================================================================
-// 1. Derived Roof Cap Widths & Vertical Z Landmarks (Total = 42.0 mm)
+// 1. Derived Roof Cap Widths & Vertical Z Landmarks (Total = 34.0 mm)
 // =============================================================================
-capEavesWidth = topWidth // Flush with top outer face of the 4 side panels (86.0 mm)
-capInnerWidth = capEavesWidth - (2 * capEavesWall) // 70.0 mm open hollow underside
+capEavesWidth = narrowWidth // Flush with narrow top end of the 4 upper side panels (57.0 mm)
+capInnerWidth = capEavesWidth - (2 * capEavesWall) // 45.0 mm open hollow underside
 
 
-capMainBaseWidth = capEavesWidth - 2.0 // 84.0 mm
-capMainTopWidth = capMainBaseWidth - (2 * capMainRoofHeight) // 34.0 mm
-capCupolaWidth = capMainTopWidth - 2.0 // 32.0 mm
-capFinialBaseWidth = capCupolaWidth - 2.0 // 30.0 mm
+capMainBaseWidth = capEavesWidth - 2.0 // 55.0 mm
+capMainTopWidth = capMainBaseWidth - (2 * capMainRoofHeight) // 23.0 mm
+capCupolaWidth = capMainTopWidth - 2.0 // 21.0 mm
+capFinialBaseWidth = capCupolaWidth - 2.0 // 19.0 mm
 
 
-// Vertical Z landmarks (10.5 + 25.0 + 2.0 + 4.5 = 42.0 mm)
+// Vertical Z landmarks (11.0 + 16.0 + 2.0 + 5.0 = 34.0 mm)
 zEavesTop = capEavesHeight
 zMainTop = zEavesTop + capMainRoofHeight
 zCupolaTop = zMainTop + capCupolaHeight
 zCapTop = zCupolaTop + capFinialHeight
 
-// Hollow 45 deg interior cavity tapering from capInnerWidth (70 mm) at Z = zEavesTop
-// to a 14 mm hidden peak bridge at Z = 38.5 mm (leaving >= 5.75 mm wall everywhere)
-innerTopBridgeWidth = 14.0
+// Hollow 45 deg interior cavity tapering from capInnerWidth (64.2 mm) at Z = zEavesTop
+// to a 12 mm hidden peak bridge at Z = 37.1 mm (leaving >= 3.9 mm solid peak & >= 3.5 mm walls)
+innerTopBridgeWidth = 12.0
 innerConeHeight = (capInnerWidth - innerTopBridgeWidth) / 2
 
 // =============================================================================
