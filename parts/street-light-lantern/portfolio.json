@@ -1,0 +1,33 @@
+{
+  "title": "Street-Light Lantern",
+  "summary": "A 234 mm tall Victorian street-light lantern with a diamond-shaped body. Every joint is a dovetail, so it assembles with no glue or screws.",
+  "description": [
+    "The body is two stacked frustums: eight identical tapered side panels run from 57 mm at the ends out to a 105 mm waist. Corner posts and horizontal seam brackets slide onto dovetail grooves cut along every panel edge.",
+    "Translucent diffuser panes drop into a rabbet on the inside of each panel. The stepped base holds an LED tealight and has a socket for a 3/4\" prop pole with a wiring hole through the middle."
+  ],
+  "tags": ["Prop", "Lighting", "Dovetail joinery", "Multi-part"],
+  "added": "2026-11-28",
+  "specs": {
+    "Height": "234 mm (9.2 in)",
+    "Waist": "105 mm across the panels",
+    "Light": "LED tealight (39 mm recess)",
+    "Printer": "Bambu Lab X1C, 0.4 mm nozzle"
+  },
+  "variants": [
+    {
+      "id": "diamond",
+      "name": "Diamond",
+      "hero": "side-panel.kcl",
+      "description": "Print the diffuser panes in translucent PETG or PLA. Corner posts are tall and thin, so give them a 5 mm brim.",
+      "components": [
+        { "file": "base.kcl", "name": "Stepped base", "count": 1 },
+        { "file": "cap.kcl", "name": "Roof cap", "count": 1 },
+        { "file": "side-panel.kcl", "name": "Side panel", "count": 8 },
+        { "file": "diffuser-pane.kcl", "name": "Diffuser pane", "count": 8 },
+        { "file": "corner-post.kcl", "name": "Corner post", "count": 8 },
+        { "file": "mid-bracket.kcl", "name": "Waist bracket", "count": 4 },
+        { "file": "end-bracket.kcl", "name": "End bracket", "count": 8 }
+      ]
+    }
+  ]
+}

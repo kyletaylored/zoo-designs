@@ -1,0 +1,13 @@
+{
+  "publish": false,
+  "title": "Example Mounting Plate",
+  "summary": "Starter template: a parametric plate with M3 clearance holes.",
+  "variants": [
+    {
+      "id": "default",
+      "name": "Default",
+      "assembly": "main.kcl",
+      "components": [{ "file": "main.kcl", "name": "Plate", "count": 1 }]
+    }
+  ]
+}

@@ -1,0 +1,48 @@
+{
+  "title": "PVC Pipe Prop Stand",
+  "summary": "A four-legged tabletop stand that holds 1/2\" Schedule 40 PVC pipe upright. The legs slide into the hub on 45° dovetails, so it assembles with no glue or screws.",
+  "description": [
+    "The hub has a 41 mm deep socket sized for 21.34 mm OD PVC pipe with a snug 0.35 mm slip fit. Each leg carries a dovetail tenon that slides down into a matching slot in the hub until the foot lands flat on the table.",
+    "All dovetails use an exact 45° flare, so every part prints without supports on a Bambu Lab X1C. The same joint is shared across variants, so legs and hubs from different styles fit each other."
+  ],
+  "tags": ["Prop", "Dovetail joinery", "Support-free", "Multi-part"],
+  "added": "2026-11-29",
+  "specs": {
+    "Pipe": "US 1/2\" Sch 40 PVC (21.34 mm OD)",
+    "Joint": "45° sliding dovetail, 0.18 mm clearance",
+    "Printer": "Bambu Lab X1C, 0.4 mm nozzle"
+  },
+  "variants": [
+    {
+      "id": "simple",
+      "name": "Simple",
+      "assembly": "main-simple.kcl",
+      "description": "A plain 38 mm round hub with four constant-width bent-bar legs, like a bent-wood shelf bracket. The 7.5 mm legs are a quarter thinner than the other variants.",
+      "components": [
+        { "file": "hub-simple.kcl", "name": "Round hub", "count": 1 },
+        { "file": "leg-simple.kcl", "name": "Rounded-L leg", "count": 4 }
+      ],
+      "print": { "plates": 1, "time": "1h 40m", "filament_g": 53.4 }
+    },
+    {
+      "id": "truss",
+      "name": "Truss",
+      "assembly": "main.kcl",
+      "description": "An octagonal hub with a raised pipe collar and tapered, lightweight truss legs with four rounded windows each.",
+      "components": [
+        { "file": "hub.kcl", "name": "Octagonal hub", "count": 1 },
+        { "file": "leg.kcl", "name": "Truss leg", "count": 4 }
+      ]
+    },
+    {
+      "id": "victorian",
+      "name": "Victorian",
+      "assembly": "main-victorian.kcl",
+      "description": "A turned-column hub with a plinth, capital and molded crown collar, paired with ogee scroll legs that end in a volute foot.",
+      "components": [
+        { "file": "hub-victorian.kcl", "name": "Column hub", "count": 1 },
+        { "file": "leg-victorian.kcl", "name": "Scroll leg", "count": 4 }
+      ]
+    }
+  ]
+}

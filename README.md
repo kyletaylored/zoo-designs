@@ -74,3 +74,17 @@ The custom subagent `cad-3dprint-modeler` (defined in `.agents/agents/cad-3dprin
 Just describe the part you want in chat, e.g.:
 - *"Design a 3D-printable under-desk cable clip for 8 mm cables with two M3 screw holes."*
 - *"Create a parametric Gridfinity-style tray for 4 AA batteries in `parts/battery-tray/main.kcl`."*
+
+## Portfolio Site
+
+The designs are published as a static portfolio at **https://kyletaylored.github.io/zoo-designs/**, served by GitHub Pages from `docs/` on `main`.
+
+- Each part folder that should appear on the site has a `portfolio.json` (title, summary, specs, variants, and the components to print with their counts). Set `"publish": false` to hide a part.
+- Rebuild after changing a design:
+
+  ```powershell
+  python scripts/build-site.py
+  ```
+
+  This renders an isometric PNG and an interactive `.glb` for each assembly and component with the `zoo` CLI (needs `ZOO_API_TOKEN`), caches renders by source hash so only changed parts re-render, and regenerates the HTML. Use `--force` to re-render everything or `--html-only` to skip rendering. Commit the updated `docs/` folder to publish.
+- Styles and page behavior live in `docs/assets/site.css` and `docs/assets/site.js`.

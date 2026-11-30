@@ -24,3 +24,6 @@ desktop.ini
 
 # Bambu Studio CLI slicer result dumps
 result.json
+
+# Portfolio site models (built by scripts/build-site.py)
+!docs/**/*.glb
