@@ -1,0 +1,87 @@
+// PVC Pipe Prop Stand — Tapered Lightweight Truss Leg (Print 4x)
+// Print orientation: Lying flat on its side on XY plane (Z = 0). 100% support-free on Bambu Lab X1C.
+// Features:
+// - 125.0 mm radial span, tapering from 45.0 mm at hub to 14.0 mm rounded foot tip.
+// - 4 rounded trapezoidal truss cutouts with ~5 mm rails and 4.8 mm intermediate struts.
+// - Integral 45 deg dovetail tenon along hub edge, wide end flush with Z = 0 and Z = legThickness.
+// - Bottom of tenon cut back 3.15 mm so leg bottoms flush at Z = 0 against hub's 3.0 mm stop ledge.
+@settings(defaultLengthUnit = mm, kclVersion = 2.0)
+
+import * from "params.kcl"
+
+// =============================================================================
+// 1. Tapered Leg Outer Body (Rounded Outer Foot Tip)
+// =============================================================================
+legOuterBody = startSketchOn(XY)
+  |> startProfile(at = [0, 0])
+  |> line(endAbsolute = [legLength, 0], tag = $botEdge)
+  |> line(endAbsolute = [legLength, legTipHeight], tag = $tipEdge)
+  |> line(endAbsolute = [0, legRootHeight], tag = $topEdge)
+  |> close(tag = $rootEdge)
+  |> extrude(length = legThickness)
+  |> fillet(
+       radius = tipCornerRadius,
+       edges = [
+         { sideFaces = [botEdge, tipEdge] },
+         { sideFaces = [tipEdge, topEdge] }
+       ],
+     )
+
+// =============================================================================
+// 2. Rounded Trapezoidal Truss Cutouts (4 Windows Along Tapered Profile)
+// =============================================================================
+fn makeTrussCutoutCutter(@idx) {
+  xLeft = rootPostWidth + idx * (cutoutSpanX + strutWidth)
+  xRight = xLeft + cutoutSpanX
+  yBot = railThickness
+  yTopLeft = legRootHeight - (legSlope * xLeft) - topRailVert
+  yTopRight = legRootHeight - (legSlope * xRight) - topRailVert
+
+  cutterPlane = offsetPlane(XY, offset = -1.0)
+  return startSketchOn(cutterPlane)
+    |> startProfile(at = [xLeft, yBot])
+    |> line(endAbsolute = [xRight, yBot], tag = $cBot)
+    |> line(endAbsolute = [xRight, yTopRight], tag = $cRight)
+    |> line(endAbsolute = [xLeft, yTopLeft], tag = $cTop)
+    |> close(tag = $cLeft)
+    |> extrude(length = legThickness + 2.0)
+    |> fillet(
+         radius = cutoutCornerRadius,
+         edges = [
+           { sideFaces = [cBot, cRight] },
+           { sideFaces = [cRight, cTop] },
+           { sideFaces = [cTop, cLeft] },
+           { sideFaces = [cLeft, cBot] }
+         ],
+       )
+}
+
+cutoutCutters = map([0 .. numCutouts - 1], f = makeTrussCutoutCutter)
+
+legWithTruss = subtract(legOuterBody, tools = cutoutCutters)
+
+// =============================================================================
+// 3. Support-Free 45 deg Dovetail Tenon (Cut Back 3.15 mm from Bottom Edge)
+// Sketched in XZ at Y = legRootHeight, extruded in -Y down to Y = tenonStartY.
+// Embeds 0.5 mm into the solid root post (X = +0.5) for a clean manifold union.
+// =============================================================================
+tenonPlane = offsetPlane(XZ, offset = -legRootHeight)
+tenonLength = legRootHeight - tenonStartY
+
+zNeckLow = tenonBaseHalf - tenonNeckHalf
+zNeckHigh = tenonBaseHalf + tenonNeckHalf
+
+dovetailTenon = startSketchOn(tenonPlane)
+  |> startProfile(at = [0.5, zNeckLow])
+  |> line(endAbsolute = [0, zNeckLow])
+  |> line(endAbsolute = [-dovetailFlare, 0])
+  |> line(endAbsolute = [-dovetailDepth, 0])
+  |> line(endAbsolute = [-dovetailDepth, legThickness])
+  |> line(endAbsolute = [-dovetailFlare, legThickness])
+  |> line(endAbsolute = [0, zNeckHigh])
+  |> line(endAbsolute = [0.5, zNeckHigh])
+  |> close()
+  |> extrude(length = tenonLength)
+
+legSolid = union([legWithTruss, dovetailTenon])
+legSolid

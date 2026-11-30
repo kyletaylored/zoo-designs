@@ -1,0 +1,68 @@
+// PVC Pipe Prop Stand (Simple Variant) — Rounded-L Bent-Bar Leg (Print 4x)
+// Print orientation: Lying flat on its side on XY plane (Z = 0). 100% support-free on Bambu Lab X1C.
+// Features:
+// - Constant-width 10 mm bar forming a clean rounded 90 deg "L" (bent-wood bracket style).
+// - 7.5 mm thick (25% thinner than the truss / Victorian legs).
+// - 45 deg dovetail tenon along the straight vertical arm, flush with Z = 0 and Z = thickness.
+// Local frame: +X = radially outward along floor, +Y = up (assembly Z), Z = thickness.
+@settings(defaultLengthUnit = mm, kclVersion = 2.0)
+
+import * from "params.kcl"
+
+ro = simpleBendOuterRadius
+ri = simpleBendInnerRadius
+w = simpleBarWidth
+h = simpleHubHeight
+t = simpleLegThickness
+
+// =============================================================================
+// 1. Rounded-L Body (concentric bend keeps constant bar width)
+// =============================================================================
+legBody = startSketchOn(XY)
+  |> startProfile(at = [0, h])
+  |> line(endAbsolute = [0, ro], tag = $outerVert)
+  |> tangentialArc(endAbsolute = [ro, 0], tag = $outerBend)
+  |> line(endAbsolute = [simpleLegLength, 0], tag = $floorEdge)
+  |> line(endAbsolute = [simpleLegLength, w], tag = $tipEdge)
+  |> line(endAbsolute = [ro, w], tag = $floorTopEdge)
+  |> tangentialArc(endAbsolute = [w, ro], tag = $innerBend)
+  |> line(endAbsolute = [w, h], tag = $innerVert)
+  |> close(tag = $topEdge)
+  |> extrude(length = t)
+  |> fillet(
+       radius = simpleTipRadius,
+       edges = [
+         { sideFaces = [floorEdge, tipEdge] },
+         { sideFaces = [tipEdge, floorTopEdge] }
+       ],
+     )
+  |> fillet(
+       radius = simpleTopRadius,
+       edges = [
+         { sideFaces = [innerVert, topEdge] },
+         { sideFaces = [topEdge, outerVert] }
+       ],
+     )
+
+// =============================================================================
+// 2. Support-Free 45 deg Dovetail Tenon (straight vertical arm, Y = ro .. h)
+// Sketched in XZ at Y = h, extruded in -Y. Embeds 0.5 mm into the arm.
+// =============================================================================
+tenonPlane = offsetPlane(XZ, offset = -h)
+neckLow = t / 2 - simpleDovetailNeckWidth / 2
+neckHigh = t / 2 + simpleDovetailNeckWidth / 2
+
+dovetailTenon = startSketchOn(tenonPlane)
+  |> startProfile(at = [0.5, neckLow])
+  |> line(endAbsolute = [0, neckLow])
+  |> line(endAbsolute = [-simpleDovetailFlare, 0])
+  |> line(endAbsolute = [-simpleDovetailDepth, 0])
+  |> line(endAbsolute = [-simpleDovetailDepth, t])
+  |> line(endAbsolute = [-simpleDovetailFlare, t])
+  |> line(endAbsolute = [0, neckHigh])
+  |> line(endAbsolute = [0.5, neckHigh])
+  |> close()
+  |> extrude(length = h - simpleTenonStartY)
+
+legSimple = union([legBody, dovetailTenon])
+legSimple

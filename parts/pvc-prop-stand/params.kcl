@@ -1,0 +1,195 @@
+// PVC Pipe Prop Stand (4-Legged Dovetail Truss Stand) — Shared Parameters & Derived Math
+// Target printer: Bambu Lab X1C (0.4 mm nozzle, 0.2 mm layer height, 256 x 256 x 256 mm)
+// Target pipe: Standard US 1/2" Schedule 40 PVC pipe (OD = 21.34 mm)
+// Assembly: 1x hub.kcl (upright) + 4x leg.kcl (slid vertically into 4 hub dovetail slots)
+@settings(defaultLengthUnit = mm, kclVersion = 2.0)
+
+// =============================================================================
+// 1. PVC Pipe Socket Parameters (user-tunable, mm)
+// =============================================================================
+export pvcPipeOuterDia = 21.34 // Standard US 1/2" Schedule 40 PVC outer diameter
+export pipeClearance = 0.35 // Total diameter clearance for snug slip fit (decrease to tighten)
+export bottomFloor = 4.0 // Solid floor thickness below pipe seat
+export collarHeight = 8.0 // Raised cylindrical collar height above hub top deck
+export collarWall = 3.2 // Radial wall thickness of raised pipe collar (8 perimeters)
+export collarBaseFlare = 2.0 // 45 deg support-free skirt transition at collar base
+export collarTopChamfer = 0.6 // 45 deg lead-in chamfer at top bore & outer rim
+
+
+// =============================================================================
+// 2. Center Octagonal Hub Parameters (user-tunable, mm)
+// =============================================================================
+export hubWidth = 42.0 // Square across-flats width of hub
+export hubCornerChamfer = 7.0 // 45 deg corner chamfer creating 28.0 mm flat faces
+export hubHeight = 45.0 // Height of hub body (matches leg root height)
+export hubBaseChamfer = 0.5 // 45 deg bottom chamfer to eliminate elephant's foot
+export slotBottomStop = 3.0 // Solid bottom stop ledge closing each dovetail slot
+
+
+// =============================================================================
+// 3. Support-Free 45 deg Dovetail Joint Parameters (user-tunable, mm)
+// Leg prints flat on XY (Z = 0..legThickness), so dovetail flare is along Z.
+// Flare per side == dovetailFlare -> exact 45 deg overhang (100% support-free).
+// =============================================================================
+export legThickness = 10.0 // Leg thickness & dovetail tenon wide base width
+export dovetailNeckWidth = 4.4 // Narrow neck width of dovetail tenon at hub face
+export tenonBackFlat = 1.0 // Flat back land on tenon so Z = 0 has solid bed contact
+export slidingClearance = 0.18 // Per-side snug sliding clearance (Bambu Lab X1C tested)
+export tenonBottomClearance = 0.15 // Vertical clearance above hub stop ledge so leg sits flush at Z = 0
+
+
+// =============================================================================
+// 4. Lightweight Tapered Truss Leg Parameters (user-tunable, mm)
+// =============================================================================
+export legLength = 125.0 // Radial length from hub flat face to outer foot tip
+export legRootHeight = hubHeight // Height at hub mating face (45.0 mm)
+export legTipHeight = 14.0 // Height at outer rounded foot tip
+export tipCornerRadius = 4.5 // Rounding radius on top & bottom outer tip corners
+export railThickness = 5.0 // Top & bottom truss rail thickness (perpendicular)
+export rootPostWidth = 6.0 // Solid vertical post width at hub dovetail face
+export tipEndWall = 6.0 // Solid end wall thickness behind rounded foot tip
+export strutWidth = 4.8 // Width of intermediate vertical truss struts
+export numCutouts = 4 // Number of lightweight trapezoidal truss windows
+export cutoutCornerRadius = 1.8 // Internal corner radius inside truss cutouts
+
+
+// =============================================================================
+// 5. Derived Geometry Math (do not edit directly)
+// =============================================================================
+// PVC socket & collar
+export pipeBoreDia = pvcPipeOuterDia + pipeClearance
+export pipeBoreRadius = pipeBoreDia / 2
+export collarOuterRadius = pipeBoreRadius + collarWall
+export collarOuterDia = collarOuterRadius * 2
+export totalStandHeight = hubHeight + collarHeight
+export pipeEngagement = totalStandHeight - bottomFloor
+
+// Hub & dovetail dimensions
+export hubHalfWidth = hubWidth / 2
+export hubFlatHalfSpan = hubHalfWidth - hubCornerChamfer
+
+export dovetailFlare = (legThickness - dovetailNeckWidth) / 2
+export dovetailDepth = dovetailFlare + tenonBackFlat
+
+export slotNeckWidth = dovetailNeckWidth + 2 * slidingClearance
+export slotBaseWidth = legThickness + 2 * slidingClearance
+export slotDepth = dovetailDepth + slidingClearance
+export slotNeckHalf = slotNeckWidth / 2
+export slotBaseHalf = slotBaseWidth / 2
+
+// Check remaining hub wall behind slot (must stay >= 4.5 mm)
+export minHubWallBehindSlot = hubHalfWidth - slotDepth - pipeBoreRadius
+
+// Leg tenon coordinates (in leg local XZ)
+export tenonNeckHalf = dovetailNeckWidth / 2
+export tenonBaseHalf = legThickness / 2
+export tenonStartY = slotBottomStop + tenonBottomClearance
+
+// Truss geometry
+export legRise = legRootHeight - legTipHeight
+export legSlope = legRise / legLength
+export legSlantLen = sqrt(legLength * legLength + legRise * legRise)
+export cosLegSlope = legLength / legSlantLen
+export topRailVert = railThickness / cosLegSlope
+export trussWindowSpan = legLength - rootPostWidth - tipEndWall - ((numCutouts - 1) * strutWidth)
+export cutoutSpanX = trussWindowSpan / numCutouts
+export totalStandSpan = 2 * (hubHalfWidth + legLength)
+
+// =============================================================================
+// 6. Victorian Leg Parameters (user-tunable, mm)
+// Reuses dovetail joint parameters from Section 3 for 100% interchangeability.
+// =============================================================================
+export vicLegLength = 118.0 // Radial length from hub flat face to outer scrolled foot tip
+export vicLegRootHeight = hubHeight // Mating root height (45.0 mm, matches hub)
+export vicFootRadius = 7.0 // Scrolled foot pad radius (14.0 mm foot pad height)
+export vicRootCrownFlat = 4.0 // Flat crest length at top of hub root
+export vicShoulderRadius = 10.0 // Upper convex shoulder radius leaving root crest
+export vicConcaveRadius = 120.0 // Sweeping concave ogee radius to slim waist
+export vicArchStart = 8.0 // Start X of underside foot arch (flat root pad 0..8 mm)
+export vicArchEnd = 102.0 // End X of underside foot arch (flat foot sole 102..111 mm)
+export vicArchRise = 3.8 // Gentle underside arch height above floor
+export vicRailThickness = 3.8 // Perimeter rail thickness around Victorian cutouts
+export vicRootPostWidth = 5.5 // Solid vertical post width behind dovetail tenon
+export vicArchCutoutEnd = 35.0 // End X of tall sweeping Victorian arch cutout
+export vicStrutWidth = 4.2 // Vertical mullion width between arch and mid-span medallion
+export vicMedallionEnd = 56.0 // End X of curved mid-span oval medallion cutout
+export vicArchCornerRadius = 2.5 // Corner radius inside tall Victorian arch
+export vicArchTopCornerRadius = 3.0 // Top-left apex corner radius inside tall Victorian arch
+export vicMedallionLeftRadius = 3.6 // Left corner radius of mid-span oval medallion
+export vicMedallionRightRadius = 2.4 // Right corner radius of mid-span oval medallion
+export vicFootEyeRadius = 3.2 // Circular volute scroll eye radius inside foot pad
+
+
+// =============================================================================
+// 7. Victorian Hub Parameters (user-tunable, mm)
+// Reuses PVC bore, hubWidth = 42 mm, and Section 3 dovetail slots.
+// =============================================================================
+export vicHubWaistRadius = 22.0 // Turned shaft waist radius (> 21 mm, preserves 13.1 mm pilasters)
+export vicPlinthHeight = 5.5 // Height of lower octagonal plinth base
+export vicPlinthBevelHeight = 3.5 // Height of 45 deg transition from plinth to column waist
+export vicCapitalFlareStart = 39.5 // Z where shaft flares back out to classical capital
+export vicCapitalFlareEnd = 43.0 // Z where capital flare reaches octagonal cornice (<= 45 deg)
+export vicCollarHeight = 9.0 // Height of molded classical crown collar above Z = 45.0 mm
+
+
+// =============================================================================
+// 8. Victorian Derived Geometry Math (do not edit directly)
+// =============================================================================
+export vicTotalStandHeight = hubHeight + vicCollarHeight
+export vicPipeEngagement = vicTotalStandHeight - bottomFloor
+export vicTotalStandSpan = 2 * (hubHalfWidth + vicLegLength)
+
+
+
+// =============================================================================
+// 9. Simple Rounded-L Leg Parameters (user-tunable, mm)
+// Constant-width bent-bar "L" (like a bent-wood shelf bracket), 25% thinner (7.5 mm).
+// Leg prints flat on XY (Z = 0..simpleLegThickness).
+// =============================================================================
+export simpleLegThickness = 7.5 // 25% thinner than the 10.0 mm truss/Victorian legs
+export simpleBarWidth = 10.0 // Constant bar width of the L (vertical arm & floor arm)
+export simpleBendInnerRadius = 12.0 // Inner radius of the rounded 90 deg bend
+export simpleLegLength = 115.0 // Radial length from hub face to outer foot tip
+export simpleTipRadius = 4.0 // Rounding on the outer foot tip corners
+export simpleTopRadius = 1.5 // Small rounding on the top end of the vertical arm
+
+// Support-free 45 deg dovetail (scaled for 7.5 mm thickness)
+export simpleDovetailNeckWidth = 3.5 // Neck width -> (7.5 - 3.5) / 2 = 2.0 mm flare = exact 45 deg
+export simpleTenonBackFlat = 0.8 // Flat back land on tenon (solid bed contact on Z = 0)
+export simpleHubSeatInset = 0.4 // Flat seat cut into round hub so the flat leg face sits flush
+export simpleSeatCutterMargin = 2.0 // Extra half-width on the seat cutter so it clears the cylinder cleanly
+
+
+// =============================================================================
+// 10. Simple Round Hub Parameters (user-tunable, mm)
+// =============================================================================
+export simpleHubDia = 38.0 // Plain cylinder diameter
+export simpleHubHeight = 45.0 // Hub height (matches top of leg vertical arm)
+export simpleHubBaseChamfer = 0.5 // 45 deg bottom chamfer (elephant's foot)
+export simpleHubTopChamfer = 0.6 // 45 deg top outer & bore lead-in chamfer
+
+
+// =============================================================================
+// 11. Simple Variant Derived Geometry (do not edit directly)
+// =============================================================================
+export simpleHubRadius = simpleHubDia / 2
+export simpleBendOuterRadius = simpleBendInnerRadius + simpleBarWidth
+export simpleDovetailFlare = (simpleLegThickness - simpleDovetailNeckWidth) / 2
+export simpleDovetailDepth = simpleDovetailFlare + simpleTenonBackFlat
+
+// Leg flat face sits at this radius in the assembly (= hub slot mouth)
+export simpleSeatX = simpleHubRadius - simpleHubSeatInset
+
+// Hub slot sizes (clearance in the hub, tenon is nominal)
+export simpleSlotNeckHalf = (simpleDovetailNeckWidth + 2 * slidingClearance) / 2
+export simpleSlotBaseHalf = (simpleLegThickness + 2 * slidingClearance) / 2
+export simpleSlotDepth = simpleDovetailDepth + slidingClearance
+
+// Tenon runs the straight vertical arm only (above the bend)
+export simpleTenonStartY = simpleBendOuterRadius
+export simpleSlotBottomStop = simpleTenonStartY - tenonBottomClearance
+
+// Check remaining hub wall behind slot (must stay >= 4.5 mm)
+export simpleMinHubWallBehindSlot = simpleSeatX - simpleSlotDepth - pipeBoreRadius
+export simplePipeEngagement = simpleHubHeight - bottomFloor
+export simpleTotalStandSpan = 2 * (simpleSeatX + simpleLegLength)

@@ -1,0 +1,31 @@
+// PVC Pipe Prop Stand (Victorian Variant) — Complete 4-Legged Assembled Preview
+// Open this file in Zoo Design Studio to inspect the assembled Victorian stand.
+// To print: export hub-victorian.kcl (print 1x) and leg-victorian.kcl (print 4x) as .step files.
+@settings(defaultLengthUnit = mm, kclVersion = 2.0)
+
+import * from "params.kcl"
+import "hub-victorian.kcl" as hubVictorian
+import "leg-victorian.kcl" as legVictorian
+
+// Place Victorian column hub upright at origin (Z = 0..54 mm)
+centerHub = hubVictorian
+
+// Rotate one Victorian scroll leg upright (+Y -> +Z, +Z -> -Y) and slide into +X hub dovetail slot
+legPlusX = legVictorian
+  |> rotate(axis = [1, 0, 0], angle = 90deg, global = true)
+  |> translate(
+       x = hubHalfWidth,
+       y = legThickness / 2,
+       z = 0,
+       global = true,
+     )
+
+// Pattern all 4 Victorian legs around the Z axis into the +X, +Y, -X, -Y hub slots
+allLegs = patternCircular3d(
+  legPlusX,
+  instances = 4,
+  axis = Z,
+  center = [0, 0, 0],
+  arcDegrees = 360,
+  rotateDuplicates = true,
+)

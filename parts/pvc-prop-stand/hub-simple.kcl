@@ -1,0 +1,88 @@
+// PVC Pipe Prop Stand (Simple Variant) — Plain Round Hub (Print 1x)
+// Print orientation: Upright on XY plane (Z = 0). 100% support-free on Bambu Lab X1C.
+// Features:
+// - Plain 38 mm cylinder, 45 mm tall, 0.5 mm bottom chamfer.
+// - 21.69 mm bore (US 1/2" Sch 40 PVC) with 4.0 mm floor -> 41 mm engagement.
+// - 4 vertical 45 deg dovetail slots (+X, -X, +Y, -Y) with a 0.4 mm flat seat so the
+//   flat leg face sits flush on the round hub. Slots stop above the leg's bend so the
+//   floor arm lands flush at Z = 0.
+//
+// Build strategy: the Zoo engine cannot boolean-cut shallow notches into a curved
+// cylinder wall, so the hub is stacked from face-extrusions with no 3D booleans:
+// solid floor disc -> plain ring -> slotted ring (4 arcs + 4 seat/dovetail notches),
+// with the PVC bore drawn as a 2D hole in both rings.
+@settings(defaultLengthUnit = mm, kclVersion = 2.0)
+
+import * from "params.kcl"
+
+r = simpleHubRadius
+h = simpleHubHeight
+cb = simpleHubBaseChamfer
+zStop = simpleSlotBottomStop
+
+// Slot geometry in the +X frame (x = radial, y = tangential)
+x0 = simpleSeatX // flat seat / slot mouth radius
+seatHalf = sqrt(r * r - x0 * x0) // half-chord where the seat flat meets the cylinder
+xFlare = x0 - simpleDovetailFlare
+xBack = x0 - simpleSlotDepth
+nH = simpleSlotNeckHalf
+bH = simpleSlotBaseHalf
+
+// Rotate a 2D point by k * 90 deg about the origin
+fn rot(@p, k) {
+  a = k * 90deg
+  return [
+    p[0] * cos(a) - p[1] * sin(a),
+    p[0] * sin(a) + p[1] * cos(a)
+  ]
+}
+
+// Draw one seat + dovetail notch (arriving at the seat's -y corner), then the
+// outer arc to the next slot's -y seat corner (90 deg CCW).
+fn slotAndArc(@sk, k) {
+  midAngle = k * 90deg + 45deg
+  return sk
+    |> line(endAbsolute = rot([x0, -nH], k = k))
+    |> line(endAbsolute = rot([xFlare, -bH], k = k))
+    |> line(endAbsolute = rot([xBack, -bH], k = k))
+    |> line(endAbsolute = rot([xBack, bH], k = k))
+    |> line(endAbsolute = rot([xFlare, bH], k = k))
+    |> line(endAbsolute = rot([x0, nH], k = k))
+    |> line(endAbsolute = rot([x0, seatHalf], k = k))
+    |> arc(
+         interiorAbsolute = [r * cos(midAngle), r * sin(midAngle)],
+         endAbsolute = rot([x0, -seatHalf], k = k + 1),
+       )
+}
+
+// =============================================================================
+// 1. Solid Floor Disc (Z = 0 .. bottomFloor) with elephant's-foot chamfer
+// =============================================================================
+hubFloor = startSketchOn(XY)
+  |> circle(center = [0, 0], radius = r, tag = $hubRim)
+  |> extrude(length = bottomFloor, tagStart = $hubBottom, tagEnd = $floorTop)
+  |> chamfer(length = cb, tags = [getCommonEdge(faces = [hubRim, hubBottom])])
+
+// =============================================================================
+// 2. Plain Lower Ring (Z = bottomFloor .. zStop) around the PVC bore
+// =============================================================================
+lowerProfile = startSketchOn(hubFloor, face = floorTop)
+  |> circle(center = [0, 0], radius = r)
+  |> subtract2d(tool = circle(center = [0, 0], radius = pipeBoreRadius))
+
+hubLower = extrude(lowerProfile, length = zStop - bottomFloor, tagEnd = $lowerTop)
+
+// =============================================================================
+// 3. Slotted Upper Ring (Z = zStop .. h): 4 arcs + 4 seat/dovetail notches
+// =============================================================================
+upperProfile = startSketchOn(hubLower, face = lowerTop)
+  |> startProfile(at = [x0, -seatHalf])
+  |> slotAndArc(k = 0)
+  |> slotAndArc(k = 1)
+  |> slotAndArc(k = 2)
+  |> slotAndArc(k = 3)
+  |> close()
+  |> subtract2d(tool = circle(center = [0, 0], radius = pipeBoreRadius))
+
+hubSimple = extrude(upperProfile, length = h - zStop)
+hubSimple

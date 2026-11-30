@@ -1,0 +1,31 @@
+// PVC Pipe Prop Stand — Complete 4-Legged Assembled Preview
+// Open this file in Zoo Design Studio to inspect the assembled stand.
+// To print: export hub.kcl (print 1x) and leg.kcl (print 4x) as .step files.
+@settings(defaultLengthUnit = mm, kclVersion = 2.0)
+
+import * from "params.kcl"
+import "hub.kcl" as hub
+import "leg.kcl" as leg
+
+// Place hub upright at origin (Z = 0..53 mm)
+centerHub = hub
+
+// Rotate one leg upright (+Y -> +Z, +Z -> -Y) and slide into +X hub dovetail slot
+legPlusX = leg
+  |> rotate(axis = [1, 0, 0], angle = 90deg, global = true)
+  |> translate(
+       x = hubHalfWidth,
+       y = legThickness / 2,
+       z = 0,
+       global = true,
+     )
+
+// Pattern all 4 legs around the Z axis into the +X, +Y, -X, -Y hub slots
+allLegs = patternCircular3d(
+  legPlusX,
+  instances = 4,
+  axis = Z,
+  center = [0, 0, 0],
+  arcDegrees = 360,
+  rotateDuplicates = true,
+)

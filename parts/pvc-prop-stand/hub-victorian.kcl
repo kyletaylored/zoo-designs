@@ -1,0 +1,228 @@
+// PVC Pipe Prop Stand — Victorian Column Center Hub (Print 1x)
+// Print orientation: Upright on XY plane (Z = 0). 100% support-free on Bambu Lab X1C.
+// Features:
+// - Stepped octagonal plinth base (0.5 mm anti-elephant's-foot chamfer), sculpted column waist
+// preserving 13.1 mm vertical pilaster faces, and <= 45 deg flared capital cornice.
+// - Stepped & beveled classical crown collar molding (9.0 mm above hub deck -> 50.0 mm pipe engagement).
+// - 21.69 mm bore (fits US 1/2" Schedule 40 PVC pipe OD 21.34 mm) with 4.0 mm solid floor.
+// - 4 vertical 45 deg dovetail slots on +X, -X, +Y, -Y faces with 3.0 mm bottom stop ledges
+// (100% interchangeable with both leg.kcl and leg-victorian.kcl).
+@settings(defaultLengthUnit = mm, kclVersion = 2.0)
+
+import * from "params.kcl"
+
+// =============================================================================
+// 1. Helper: Octagonal Hub Cross-Section on Z Plane
+// =============================================================================
+fn octagonRegionOnZ(z, inset) {
+  h = hubHalfWidth - inset
+  f = hubFlatHalfSpan - inset
+  p = offsetPlane(XY, offset = z)
+  s = sketch(on = p) {
+    e1 = line(start = [-f, -h], end = [f, -h])
+    e2 = line(start = [f, -h], end = [h, -f])
+    e3 = line(start = [h, -f], end = [h, f])
+    e4 = line(start = [h, f], end = [f, h])
+    e5 = line(start = [f, h], end = [-f, h])
+    e6 = line(start = [-f, h], end = [-h, f])
+    e7 = line(start = [-h, f], end = [-h, -f])
+    e8 = line(start = [-h, -f], end = [-f, -h])
+  }
+  hide([s])
+  return region(segments = [s.e1, s.e2])
+}
+
+// =============================================================================
+// 2. Base Octagonal Column Prism (with 45 deg Bottom Chamfer)
+// =============================================================================
+hubBaseBevel = loft([
+  octagonRegionOnZ(z = 0, inset = hubBaseChamfer),
+  octagonRegionOnZ(z = hubBaseChamfer, inset = 0)
+])
+
+hubUpperBody = extrude(octagonRegionOnZ(z = hubBaseChamfer, inset = 0), length = hubHeight - hubBaseChamfer)
+
+hubPrism = union([hubBaseBevel, hubUpperBody])
+
+// =============================================================================
+// 3. Stepped & Beveled Classical Crown Collar (<= 45 deg Overhangs)
+// Base skirt stays < 17.02 mm so it clears the back of all 4 dovetail slots.
+// =============================================================================
+rSkirt = collarOuterRadius + 2.6
+rRing = collarOuterRadius + 1.2
+rNeck = collarOuterRadius
+rCrown = collarOuterRadius + 1.4
+rTop = rCrown - collarTopChamfer
+
+collarSketch = sketch(on = XZ) {
+  c1 = line(start = [0, hubHeight - 1.0], end = [rSkirt, hubHeight - 1.0])
+  c2 = line(start = [rSkirt, hubHeight - 1.0], end = [rSkirt, hubHeight + 0.8])
+  c3 = line(start = [rSkirt, hubHeight + 0.8], end = [rRing, hubHeight + 2.2])
+  c4 = line(start = [rRing, hubHeight + 2.2], end = [rRing, hubHeight + 3.2])
+  c5 = line(start = [rRing, hubHeight + 3.2], end = [rNeck, hubHeight + 4.4])
+  c6 = line(start = [rNeck, hubHeight + 4.4], end = [rNeck, hubHeight + 6.2])
+  c7 = line(start = [rNeck, hubHeight + 6.2], end = [rCrown, hubHeight + 7.6])
+  c8 = line(
+    start = [rCrown, hubHeight + 7.6],
+    end = [
+      rCrown,
+      vicTotalStandHeight - collarTopChamfer
+    ],
+  )
+  c9 = line(
+    start = [
+      rCrown,
+      vicTotalStandHeight - collarTopChamfer
+    ],
+    end = [rTop, vicTotalStandHeight],
+  )
+  c10 = line(start = [rTop, vicTotalStandHeight], end = [0, vicTotalStandHeight])
+  c11 = line(start = [0, vicTotalStandHeight], end = [0, hubHeight - 1.0])
+}
+collarSolid = revolve(region(segments = [collarSketch.c1, collarSketch.c2]), angle = 360deg, axis = Y)
+
+hubWithCollar = union([hubPrism, collarSolid])
+
+// =============================================================================
+// 4. Sculpted Victorian Column Waist (Plinth -> Slim Waist -> Capital Flare)
+// Preserves 13.1 mm wide vertical pilaster faces at X/Y = +/-hubHalfWidth.
+// =============================================================================
+rOuterCut = 30.0
+zShaftStart = vicPlinthHeight + vicPlinthBevelHeight
+
+waistSketch = sketch(on = XZ) {
+  w1 = line(start = [rOuterCut, vicPlinthHeight], end = [vicHubWaistRadius, zShaftStart])
+  w2 = line(
+    start = [vicHubWaistRadius, zShaftStart],
+    end = [
+      vicHubWaistRadius,
+      vicCapitalFlareStart
+    ],
+  )
+  w3 = line(
+    start = [
+      vicHubWaistRadius,
+      vicCapitalFlareStart
+    ],
+    end = [rOuterCut, vicCapitalFlareEnd],
+  )
+  w4 = line(start = [rOuterCut, vicCapitalFlareEnd], end = [rOuterCut, vicPlinthHeight])
+}
+waistCutter = revolve(region(segments = [waistSketch.w1, waistSketch.w2]), angle = 360deg, axis = Y)
+
+hubSculpted = subtract(hubWithCollar, tools = [waistCutter])
+
+// =============================================================================
+// 5. Center PVC Pipe Bore (4.0 mm Solid Floor, 0.6 mm Lead-In Chamfer at Top)
+// =============================================================================
+boreSketch = sketch(on = XZ) {
+  b1 = line(start = [0, bottomFloor], end = [pipeBoreRadius, bottomFloor])
+  b2 = line(
+    start = [pipeBoreRadius, bottomFloor],
+    end = [
+      pipeBoreRadius,
+      vicTotalStandHeight - collarTopChamfer
+    ],
+  )
+  b3 = line(
+    start = [
+      pipeBoreRadius,
+      vicTotalStandHeight - collarTopChamfer
+    ],
+    end = [
+      pipeBoreRadius + collarTopChamfer,
+      vicTotalStandHeight
+    ],
+  )
+  b4 = line(
+    start = [
+      pipeBoreRadius + collarTopChamfer,
+      vicTotalStandHeight
+    ],
+    end = [
+      pipeBoreRadius + collarTopChamfer,
+      vicTotalStandHeight + 1.0
+    ],
+  )
+  b5 = line(
+    start = [
+      pipeBoreRadius + collarTopChamfer,
+      vicTotalStandHeight + 1.0
+    ],
+    end = [0, vicTotalStandHeight + 1.0],
+  )
+  b6 = line(start = [0, vicTotalStandHeight + 1.0], end = [0, bottomFloor])
+}
+boreCutter = revolve(region(segments = [boreSketch.b1, boreSketch.b2]), angle = 360deg, axis = Y)
+
+hubBored = subtract(hubSculpted, tools = [boreCutter])
+
+// =============================================================================
+// 6. Four Vertical Dovetail Slots (+X, -X, +Y, -Y) Starting at Z = slotBottomStop
+// Identical slot profile to hub.kcl for 100% leg interchangeability.
+// =============================================================================
+slotPlane = offsetPlane(XY, offset = slotBottomStop)
+
+slotSketch = sketch(on = slotPlane) {
+  s1 = line(start = [hubHalfWidth + 0.5, -slotNeckHalf], end = [hubHalfWidth + 0.5, slotNeckHalf])
+  s2 = line(start = [hubHalfWidth + 0.5, slotNeckHalf], end = [hubHalfWidth, slotNeckHalf])
+  s3 = line(
+    start = [hubHalfWidth, slotNeckHalf],
+    end = [
+      hubHalfWidth - dovetailFlare,
+      slotBaseHalf
+    ],
+  )
+  s4 = line(
+    start = [
+      hubHalfWidth - dovetailFlare,
+      slotBaseHalf
+    ],
+    end = [hubHalfWidth - slotDepth, slotBaseHalf],
+  )
+  s5 = line(
+    start = [hubHalfWidth - slotDepth, slotBaseHalf],
+    end = [
+      hubHalfWidth - slotDepth,
+      -slotBaseHalf
+    ],
+  )
+  s6 = line(
+    start = [
+      hubHalfWidth - slotDepth,
+      -slotBaseHalf
+    ],
+    end = [
+      hubHalfWidth - dovetailFlare,
+      -slotBaseHalf
+    ],
+  )
+  s7 = line(
+    start = [
+      hubHalfWidth - dovetailFlare,
+      -slotBaseHalf
+    ],
+    end = [hubHalfWidth, -slotNeckHalf],
+  )
+  s8 = line(start = [hubHalfWidth, -slotNeckHalf], end = [hubHalfWidth + 0.5, -slotNeckHalf])
+}
+slotCutterPlusX = extrude(region(segments = [slotSketch.s1, slotSketch.s2]), length = hubHeight - slotBottomStop + 1.0)
+
+slotCutters = patternCircular3d(
+  slotCutterPlusX,
+  instances = 4,
+  axis = Z,
+  center = [0, 0, 0],
+  arcDegrees = 360,
+  rotateDuplicates = true,
+)
+
+hide([
+  collarSketch,
+  waistSketch,
+  boreSketch,
+  slotSketch
+])
+
+hubSolid = subtract(hubBored, tools = slotCutters)
+hubSolid

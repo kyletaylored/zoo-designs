@@ -1,0 +1,294 @@
+// PVC Pipe Prop Stand — Victorian Scroll Leg (Print 4x)
+// Print orientation: Lying flat on its side on XY plane (Z = 0). 100% support-free on Bambu Lab X1C.
+// Features:
+// - 118.0 mm radial span, sweeping concave-to-convex ogee curve from 45.0 mm hub root
+// down to a slim waist and into a 14.0 mm scrolled Victorian foot pad.
+// - Subtle 3.8 mm arched underside touching Z_floor = 0 at root pad (0..8 mm) and foot sole (102..111 mm).
+// - 3 clean through-cutouts with 3.8 mm rails: tall Victorian arch, mid-span curved oval medallion,
+// and circular volute scroll eye inside the foot pad.
+// - 100% interchangeable 45 deg dovetail tenon matching hub.kcl and hub-victorian.kcl.
+@settings(defaultLengthUnit = mm, kclVersion = 2.0)
+
+import * from "params.kcl"
+
+// =============================================================================
+// 1. Derived G1-Tangent Ogee Top Curve & Underside Arch Geometry
+// =============================================================================
+cx1 = vicRootCrownFlat
+cy1 = vicLegRootHeight - vicShoulderRadius
+cx3 = vicLegLength - vicFootRadius
+cy3 = vicFootRadius
+
+dx13 = cx3 - cx1
+dy13 = cy3 - cy1
+d13 = sqrt(dx13 * dx13 + dy13 * dy13)
+d1 = vicShoulderRadius + vicConcaveRadius
+d3 = vicFootRadius + vicConcaveRadius
+a13 = (d1 * d1 - (d3 * d3) + d13 * d13) / (2 * d13)
+h13 = sqrt(d1 * d1 - (a13 * a13))
+ux13 = dx13 / d13
+uy13 = dy13 / d13
+nx13 = -uy13
+ny13 = ux13
+
+cx2 = cx1 + a13 * ux13 + h13 * nx13
+cy2 = cy1 + a13 * uy13 + h13 * ny13
+p1x = cx1 + (cx2 - cx1) * vicShoulderRadius / d1
+p1y = cy1 + (cy2 - cy1) * vicShoulderRadius / d1
+p2x = cx3 + (cx2 - cx3) * vicFootRadius / d3
+p2y = cy3 + (cy2 - cy3) * vicFootRadius / d3
+
+cArch = (vicArchEnd - vicArchStart) / 2
+xArchMid = (vicArchStart + vicArchEnd) / 2
+rArch = (cArch * cArch + vicArchRise * vicArchRise) / (2 * vicArchRise)
+yArchC = -(rArch - vicArchRise)
+
+// =============================================================================
+// 2. Sweeping Victorian Ogee Outer Body (Flat on XY, Z = 0..legThickness)
+// =============================================================================
+legSketch = sketch(on = XY) {
+  b1 = line(start = [0, 0], end = [vicArchStart, 0])
+  b2 = arc(
+    start = [vicArchStart, 0],
+    end = [vicArchEnd, 0],
+    center = [xArchMid, yArchC],
+    direction = CW,
+  )
+  b3 = line(start = [vicArchEnd, 0], end = [cx3, 0])
+  f1 = arc(
+    start = [cx3, 0],
+    end = [p2x, p2y],
+    center = [cx3, cy3],
+    direction = CCW,
+  )
+  t2 = arc(
+    start = [p2x, p2y],
+    end = [p1x, p1y],
+    center = [cx2, cy2],
+    direction = CW,
+  )
+  t1 = arc(
+    start = [p1x, p1y],
+    end = [vicRootCrownFlat, vicLegRootHeight],
+    center = [cx1, cy1],
+    direction = CCW,
+  )
+  t0 = line(start = [vicRootCrownFlat, vicLegRootHeight], end = [0, vicLegRootHeight])
+  root = line(start = [0, vicLegRootHeight], end = [0, 0])
+}
+outerBody = extrude(region(segments = [legSketch.b1, legSketch.b2]), length = legThickness)
+
+// =============================================================================
+// 3. Lightweight Victorian Through-Cutouts (3.8 mm Rails)
+// =============================================================================
+r2In = vicConcaveRadius + vicRailThickness
+rArchIn = rArch + vicRailThickness
+cutterPlane = offsetPlane(XY, offset = -1.0)
+
+// Cutout 1: Tall sweeping Victorian arch near hub root
+c1xL = vicRootPostWidth
+c1xR = vicArchCutoutEnd
+
+c1Sketch = sketch(on = cutterPlane) {
+  left = line(start = [var 5.5mm, var 6.3mm], end = [var 5.5mm, var 36mm])
+  vertical(left)
+  horizontalDistance([ORIGIN, left.start]) == c1xL
+
+  tlArc = arc(
+    start = [var 5.5mm, var 36mm],
+    end = [var 10mm, var 39mm],
+    center = [var 8.5mm, var 36mm],
+    direction = CW,
+  )
+  coincident([left.end, tlArc.start])
+  tangent([left, tlArc])
+  radius(tlArc) == vicArchTopCornerRadius
+
+  topSweep = arc(
+    start = [var 10mm, var 39mm],
+    end = [var 34mm, var 22mm],
+    center = [var 90mm, var 132mm],
+    direction = CCW,
+  )
+  coincident([tlArc.end, topSweep.start])
+  tangent([tlArc, topSweep])
+  radius(topSweep) == r2In
+  horizontalDistance([ORIGIN, topSweep.center]) == cx2
+  verticalDistance([ORIGIN, topSweep.center]) == cy2
+
+  trArc = arc(
+    start = [var 34mm, var 22mm],
+    end = [var 35mm, var 19mm],
+    center = [var 32.5mm, var 19mm],
+    direction = CW,
+  )
+  coincident([topSweep.end, trArc.start])
+  tangent([topSweep, trArc])
+  radius(trArc) == vicArchCornerRadius
+
+  right = line(start = [var 35mm, var 19mm], end = [var 35mm, var 9mm])
+  vertical(right)
+  coincident([trArc.end, right.start])
+  tangent([trArc, right])
+  horizontalDistance([ORIGIN, right.start]) == c1xR
+
+  brArc = arc(
+    start = [var 35mm, var 9mm],
+    end = [var 32.5mm, var 6.6mm],
+    center = [var 32.5mm, var 9mm],
+    direction = CW,
+  )
+  coincident([right.end, brArc.start])
+  tangent([right, brArc])
+  radius(brArc) == vicArchCornerRadius
+
+  botArch = arc(
+    start = [var 32.5mm, var 6.6mm],
+    end = [var 8mm, var 3.8mm],
+    center = [var 55mm, var -288mm],
+    direction = CCW,
+  )
+  coincident([brArc.end, botArch.start])
+  tangent([brArc, botArch])
+  radius(botArch) == rArchIn
+  horizontalDistance([ORIGIN, botArch.center]) == xArchMid
+  verticalDistance([ORIGIN, botArch.center]) == yArchC
+
+  blArc = arc(
+    start = [var 8mm, var 3.8mm],
+    end = [var 5.5mm, var 6.3mm],
+    center = [var 8mm, var 6.3mm],
+    direction = CW,
+  )
+  coincident([botArch.end, blArc.start])
+  tangent([botArch, blArc])
+  coincident([blArc.end, left.start])
+  tangent([blArc, left])
+  radius(blArc) == vicArchCornerRadius
+}
+c1Cutter = extrude(region(segments = [c1Sketch.left, c1Sketch.tlArc], direction = CW), length = legThickness + 2.0)
+
+// Cutout 2: Curved Victorian oval medallion in mid-span
+c2xL = vicArchCutoutEnd + vicStrutWidth
+c2xR = vicMedallionEnd
+
+c2Sketch = sketch(on = cutterPlane) {
+  left = line(start = [var 39mm, var 10mm], end = [var 39mm, var 16mm])
+  vertical(left)
+  horizontalDistance([ORIGIN, left.start]) == c2xL
+
+  tlArc = arc(
+    start = [var 39mm, var 16mm],
+    end = [var 43mm, var 18mm],
+    center = [var 42.6mm, var 15.5mm],
+    direction = CW,
+  )
+  coincident([left.end, tlArc.start])
+  tangent([left, tlArc])
+  radius(tlArc) == vicMedallionLeftRadius
+
+  topSweep = arc(
+    start = [var 43mm, var 18mm],
+    end = [var 54mm, var 14mm],
+    center = [var 90mm, var 132mm],
+    direction = CCW,
+  )
+  coincident([tlArc.end, topSweep.start])
+  tangent([tlArc, topSweep])
+  radius(topSweep) == r2In
+  horizontalDistance([ORIGIN, topSweep.center]) == cx2
+  verticalDistance([ORIGIN, topSweep.center]) == cy2
+
+  trArc = arc(
+    start = [var 54mm, var 14mm],
+    end = [var 56mm, var 11.5mm],
+    center = [var 53.6mm, var 11.5mm],
+    direction = CW,
+  )
+  coincident([topSweep.end, trArc.start])
+  tangent([topSweep, trArc])
+  radius(trArc) == vicMedallionRightRadius
+
+  right = line(start = [var 56mm, var 11.5mm], end = [var 56mm, var 10mm])
+  vertical(right)
+  coincident([trArc.end, right.start])
+  tangent([trArc, right])
+  horizontalDistance([ORIGIN, right.start]) == c2xR
+
+  brArc = arc(
+    start = [var 56mm, var 10mm],
+    end = [var 53.6mm, var 7.6mm],
+    center = [var 53.6mm, var 10mm],
+    direction = CW,
+  )
+  coincident([right.end, brArc.start])
+  tangent([right, brArc])
+  radius(brArc) == vicMedallionRightRadius
+
+  botArch = arc(
+    start = [var 53.6mm, var 7.6mm],
+    end = [var 42.6mm, var 7.2mm],
+    center = [var 55mm, var -288mm],
+    direction = CCW,
+  )
+  coincident([brArc.end, botArch.start])
+  tangent([brArc, botArch])
+  radius(botArch) == rArchIn
+  horizontalDistance([ORIGIN, botArch.center]) == xArchMid
+  verticalDistance([ORIGIN, botArch.center]) == yArchC
+
+  blArc = arc(
+    start = [var 42.6mm, var 7.2mm],
+    end = [var 39mm, var 10mm],
+    center = [var 42.6mm, var 10.5mm],
+    direction = CW,
+  )
+  coincident([botArch.end, blArc.start])
+  tangent([botArch, blArc])
+  coincident([blArc.end, left.start])
+  tangent([blArc, left])
+  radius(blArc) == vicMedallionLeftRadius
+}
+c2Cutter = extrude(region(segments = [c2Sketch.left, c2Sketch.tlArc], direction = CW), length = legThickness + 2.0)
+
+// Cutout 3: Circular volute scroll eye inside outer foot pad
+c3Sketch = sketch(on = cutterPlane) {
+  eye = circle(start = [cx3 + vicFootEyeRadius, cy3], center = [cx3, cy3])
+}
+c3Cutter = extrude(region(segments = [c3Sketch.eye]), length = legThickness + 2.0)
+
+legCut1 = subtract(outerBody, tools = [c1Cutter])
+legCut2 = subtract(legCut1, tools = [c2Cutter])
+legWithCutouts = subtract(legCut2, tools = [c3Cutter])
+
+// =============================================================================
+// 4. Support-Free 45 deg Dovetail Tenon (Cut Back 3.15 mm from Bottom Edge)
+// Identical mating geometry to leg.kcl for 100% hub interchangeability.
+// =============================================================================
+tenonPlane = offsetPlane(XZ, offset = -vicLegRootHeight)
+tenonLength = vicLegRootHeight - tenonStartY
+zNeckLow = tenonBaseHalf - tenonNeckHalf
+zNeckHigh = tenonBaseHalf + tenonNeckHalf
+
+tenonSketch = sketch(on = tenonPlane) {
+  s1 = line(start = [0.5, zNeckLow], end = [0, zNeckLow])
+  s2 = line(start = [0, zNeckLow], end = [-dovetailFlare, 0])
+  s3 = line(start = [-dovetailFlare, 0], end = [-dovetailDepth, 0])
+  s4 = line(start = [-dovetailDepth, 0], end = [-dovetailDepth, legThickness])
+  s5 = line(start = [-dovetailDepth, legThickness], end = [-dovetailFlare, legThickness])
+  s6 = line(start = [-dovetailFlare, legThickness], end = [0, zNeckHigh])
+  s7 = line(start = [0, zNeckHigh], end = [0.5, zNeckHigh])
+  s8 = line(start = [0.5, zNeckHigh], end = [0.5, zNeckLow])
+}
+dovetailTenon = extrude(region(segments = [tenonSketch.s1, tenonSketch.s2]), length = tenonLength)
+
+hide([
+  legSketch,
+  c1Sketch,
+  c2Sketch,
+  c3Sketch,
+  tenonSketch
+])
+
+legSolid = union([legWithCutouts, dovetailTenon])
+legSolid

@@ -1,0 +1,136 @@
+// PVC Pipe Prop Stand — Faceted Octagonal Center Hub (Print 1x)
+// Print orientation: Upright on XY plane (Z = 0). 100% support-free on Bambu Lab X1C.
+// Features:
+// - 42 mm octagonal chamfered-square prism (45 mm tall) with 0.5 mm bottom chamfer.
+// - Raised 8.0 mm top PVC pipe collar (3.2 mm wall) with 45 deg base flare -> 49 mm engagement.
+// - 21.69 mm bore (fits US 1/2" Schedule 40 PVC pipe OD 21.34 mm) with 4.0 mm solid floor.
+// - 4 vertical 45 deg dovetail slots on +X, -X, +Y, -Y faces with 3.0 mm bottom stop ledges.
+@settings(defaultLengthUnit = mm, kclVersion = 2.0)
+
+import * from "params.kcl"
+
+// =============================================================================
+// 1. Helper: Octagonal Hub Cross-Section on Z Plane
+// =============================================================================
+fn octagonOnZ(z, inset) {
+  h = hubHalfWidth - inset
+  f = hubFlatHalfSpan - inset
+  p = offsetPlane(XY, offset = z)
+  return startSketchOn(p)
+    |> startProfile(at = [-f, -h])
+    |> line(endAbsolute = [f, -h])
+    |> line(endAbsolute = [h, -f])
+    |> line(endAbsolute = [h, f])
+    |> line(endAbsolute = [f, h])
+    |> line(endAbsolute = [-f, h])
+    |> line(endAbsolute = [-h, f])
+    |> line(endAbsolute = [-h, -f])
+    |> close()
+}
+
+// =============================================================================
+// 2. Main Octagonal Hub Body (with 45 deg Bottom Chamfer)
+// =============================================================================
+hubBaseBevel = loft([
+  octagonOnZ(z = 0, inset = hubBaseChamfer),
+  octagonOnZ(z = hubBaseChamfer, inset = 0)
+])
+
+hubUpperBody = extrude(octagonOnZ(z = hubBaseChamfer, inset = 0), length = hubHeight - hubBaseChamfer)
+
+hubPrism = union([hubBaseBevel, hubUpperBody])
+
+// =============================================================================
+// 3. Raised Top PVC Pipe Collar (with 45 deg Base Flare & Top Rim Chamfer)
+// =============================================================================
+collarProfile = startSketchOn(XZ)
+  |> startProfile(at = [0, hubHeight - 1.0])
+  |> line(endAbsolute = [
+       collarOuterRadius + collarBaseFlare,
+       hubHeight - 1.0
+     ])
+  |> line(endAbsolute = [
+       collarOuterRadius + collarBaseFlare,
+       hubHeight
+     ])
+  |> line(endAbsolute = [
+       collarOuterRadius,
+       hubHeight + collarBaseFlare
+     ])
+  |> line(endAbsolute = [
+       collarOuterRadius,
+       totalStandHeight - collarTopChamfer
+     ])
+  |> line(endAbsolute = [
+       collarOuterRadius - collarTopChamfer,
+       totalStandHeight
+     ])
+  |> line(endAbsolute = [0, totalStandHeight])
+  |> close()
+
+collarSolid = revolve(collarProfile, angle = 360deg, axis = Y)
+
+hubWithCollar = union([hubPrism, collarSolid])
+
+// =============================================================================
+// 4. Center PVC Pipe Bore (4.0 mm Solid Floor, 0.6 mm Lead-In Chamfer at Top)
+// =============================================================================
+boreProfile = startSketchOn(XZ)
+  |> startProfile(at = [0, bottomFloor])
+  |> line(endAbsolute = [pipeBoreRadius, bottomFloor])
+  |> line(endAbsolute = [
+       pipeBoreRadius,
+       totalStandHeight - collarTopChamfer
+     ])
+  |> line(endAbsolute = [
+       pipeBoreRadius + collarTopChamfer,
+       totalStandHeight
+     ])
+  |> line(endAbsolute = [
+       pipeBoreRadius + collarTopChamfer,
+       totalStandHeight + 1.0
+     ])
+  |> line(endAbsolute = [0, totalStandHeight + 1.0])
+  |> close()
+
+boreCutter = revolve(boreProfile, angle = 360deg, axis = Y)
+
+hubBored = subtract(hubWithCollar, tools = [boreCutter])
+
+// =============================================================================
+// 5. Four Vertical Dovetail Slots (+X, -X, +Y, -Y) Starting at Z = slotBottomStop
+// =============================================================================
+slotPlane = offsetPlane(XY, offset = slotBottomStop)
+
+slotCutterPlusX = startSketchOn(slotPlane)
+  |> startProfile(at = [hubHalfWidth + 0.5, -slotNeckHalf])
+  |> line(endAbsolute = [hubHalfWidth + 0.5, slotNeckHalf])
+  |> line(endAbsolute = [hubHalfWidth, slotNeckHalf])
+  |> line(endAbsolute = [
+       hubHalfWidth - dovetailFlare,
+       slotBaseHalf
+     ])
+  |> line(endAbsolute = [hubHalfWidth - slotDepth, slotBaseHalf])
+  |> line(endAbsolute = [
+       hubHalfWidth - slotDepth,
+       -slotBaseHalf
+     ])
+  |> line(endAbsolute = [
+       hubHalfWidth - dovetailFlare,
+       -slotBaseHalf
+     ])
+  |> line(endAbsolute = [hubHalfWidth, -slotNeckHalf])
+  |> close()
+  |> extrude(length = hubHeight - slotBottomStop + 1.0)
+
+slotCutters = patternCircular3d(
+  slotCutterPlusX,
+  instances = 4,
+  axis = Z,
+  center = [0, 0, 0],
+  arcDegrees = 360,
+  rotateDuplicates = true,
+)
+
+hubSolid = subtract(hubBored, tools = slotCutters)
+hubSolid
