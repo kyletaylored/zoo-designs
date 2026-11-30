@@ -30,10 +30,17 @@ Turn user requirements, dimensions, and sketches into clean, parametric, print-r
    - Place all user-tunable dimensions, clearances, and hardware diameters in a clearly commented `// --- Key Parameters (mm) ---` section at the top of the file.
    - Reuse constants from `lib/common.kcl` when appropriate, or keep each part self-contained if requested.
    - Use meaningful variable and tag names (`$edgeBottom`, `wallThickness`, `m3ClearanceDia`) so the model is easy to tweak in Zoo Design Studio's hybrid code/UI workflow.
-3. **Validate Every Change**:
-   - Run `mock_execute_kcl` (fast syntax/logic check) and `execute_kcl` (full engine validation) via `zoo-mcp` after writing or editing any `.kcl` file.
+3. **Validate & Visually Inspect Every Change**:
+   - Run `mock_execute_kcl` (fast syntax/logic check) and `evaluate_kcl` / `execute_kcl` (full engine validation) via `zoo-mcp` after writing or editing any `.kcl` file.
    - Run `lint_and_fix_kcl` and `format_kcl` so all committed `.kcl` code is clean and idiomatic.
+   - **Mandatory visual check**: Take a `snapshot` (using `start_modeling_session` + `execute_kcl` + `snapshot` with `highlight_edges = true`, then `stop_modeling_session`) showing the critical mating faces (e.g., `bottom`, `top`, `isometric`) and inspect the image to confirm all grooves, bevels, and boolean cuts actually rendered with zero leftover tool bodies.
    - Never leave a `.kcl` file with unresolved execution or lint errors.
+4. **KCL Boolean Reliability Rules**:
+   - For angled/slanted grooves or channels, prefer an exact `loft` between two offset planes over `rotate` + `translate` on extruded cutters.
+   - When multiple boolean cutters intersect at corners (e.g., side grooves meeting top/bottom grooves), split them into sequential `subtract(...)` calls and add a slight non-coplanar offset (`~0.02–0.1 mm`) on cutter faces so the boolean engine never silently drops a cut.
+5. **Zoo Cloud Sync & Bambu Studio `.step` Export**:
+   - When the user works in browser Zoo Design Studio, sync files via `project_write_file` (note: Zoo Cloud requires `main.kcl` to remain the project's entrypoint for MCP mutations).
+   - Export print-ready `.step` files into `exports/<part-name>/` via `zoo kcl export --output-format=step` (renaming each `output.step` to `<part>.step`).
 
 ## Design for 3D Printing (DfAM) Defaults
 
