@@ -77,7 +77,7 @@ Just describe the part you want in chat, e.g.:
 
 ## Portfolio Site
 
-The designs are published as a static portfolio at **https://kyletaylored.github.io/zoo-designs/**, served by GitHub Pages from `docs/` on `main`.
+The designs are published as a static portfolio at **https://kyletaylored.com/zoo-designs/**, served by GitHub Pages from `docs/` on `main`.
 
 - Each part folder that should appear on the site has a `portfolio.json` (title, summary, specs, variants, and the components to print with their counts). Set `"publish": false` to hide a part.
 - Rebuild after changing a design:
