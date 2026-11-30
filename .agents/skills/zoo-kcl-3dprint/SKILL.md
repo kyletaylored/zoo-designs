@@ -20,7 +20,7 @@ Before modeling, ensure you know:
 If only minor details are missing, pick sensible Bambu Lab X1C defaults (0.4 mm nozzle, 0.2 mm layer height, mm units, `250 mm` safe build span) and expose them as top-level parameters.
 
 ## 2. Place Files in the Standard Layout
-- Create each standalone part or assembly in `parts/<kebab-case-name>/main.kcl` (or `params.kcl` + per-part `.kcl` files for multi-part assemblies).
+- Create each standalone part or assembly as a self-contained local Zoo Design Studio project in `parts/<kebab-case-name>/`, always including `project.toml` (matching the root `project.toml` with `base_unit = "mm"`) and `main.kcl` (entrypoint or assembled preview, plus `params.kcl` and per-part `.kcl` files for multi-part assemblies).
 - Reuse shared constants from `lib/common.kcl` when helpful.
 - Never commit binary exports (`.stl`, `.3mf`, `.step`) — those belong in `exports/<part-name>/` (gitignored).
 
@@ -39,7 +39,7 @@ Run the verification loop via `zoo-mcp`:
 3. `lint_and_fix_kcl` and `format_kcl` — fix warnings and normalize formatting.
 4. `snapshot` (`bottom`, `top`, `isometric` with `highlight_edges = true`) — visually inspect the rendered image to verify every groove, bevel, and mating feature cut cleanly.
 
-## 5. Sync to Zoo Cloud & Export for Bambu Studio
+## 5. Sync to Zoo Cloud, Export & Slice for Bambu Studio
 - If the user is reviewing in browser Zoo Design Studio, push updated files with `project_write_file` (keep `main.kcl` as the cloud project's entrypoint).
-- Export `.step` files into `exports/<part-name>/` using `zoo kcl export --output-format=step` (renaming each `output.step` to `<part>.step`) for direct import into Bambu Studio.
-- Summarize the overall bounding dimensions, exposed parameters, recommended print orientation, support requirements, and wall/infill settings in a concise Print Brief.
+- Export `.step` files into `exports/<part-name>/` (and convert to `.stl` via `zoo-mcp` `convert_cad_file` for Bambu Studio CLI), then run `.\scripts\bambu-slice.ps1 -InputFiles ... -Counts ... -Output3mf exports\<part-name>\<part-name>.3mf` to produce a ready-to-print `.3mf` plate using the local Bambu Studio X1C 0.4 mm profile.
+- Summarize the overall bounding dimensions, exposed parameters, recommended print orientation, support requirements, wall/infill settings, and exact Bambu Studio slicer metrics (plates, print time, filament grams, warnings) in a concise Print Brief.

@@ -21,3 +21,6 @@ Thumbs.db
 desktop.ini
 .vscode/
 .idea/
+
+# Bambu Studio CLI slicer result dumps
+result.json
