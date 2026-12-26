@@ -79,15 +79,24 @@ if (controls) {
   search.value = params.get("q") ?? "";
   if (Object.hasOwn(sorters, params.get("sort"))) sort.value = params.get("sort");
 
+  const tokens = (text) => text.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+  const index = new Map(cards.map((c) => [c, tokens(c.dataset.search)]));
+
   const update = () => {
-    const words = search.value.toLowerCase().split(/\s+/).filter(Boolean);
+    const words = tokens(search.value);
+    // A word some design has in full matches only that word (or its plural), so "tape"
+    // skips "tapered"; anything else is treated as the start of a word still being typed.
+    const terms = words.map((w) => {
+      const whole = [...index.values()].some((t) => t.includes(w));
+      return whole ? (t) => t === w || t === `${w}s` : (t) => t.startsWith(w);
+    });
     let shown = 0;
     for (const [i, card] of [...cards].sort(sorters[sort.value]).entries()) {
       const cardTags = card.dataset.tags.split("|");
       const match =
         (!category || card.dataset.category === category) &&
         [...tags].every((t) => cardTags.includes(t)) &&
-        words.every((w) => card.dataset.search.includes(w));
+        terms.every((term) => index.get(card).some(term));
       card.hidden = !match;
       if (match) shown++;
       // Move only out-of-place cards: re-inserting one drops keyboard focus inside it.
