@@ -1,0 +1,75 @@
+name: Build Portfolio Site
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "parts/**"
+      - "lib/**"
+      - "scripts/build-site.py"
+      - ".github/workflows/build-site.yml"
+  workflow_dispatch:
+    inputs:
+      force_render:
+        description: "Force re-render all .kcl PNG & GLB assets"
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-portfolio-site
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      ZOO_API_TOKEN: ${{ secrets.ZOO_API_TOKEN }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Zoo CLI (when ZOO_API_TOKEN is configured)
+        if: env.ZOO_API_TOKEN != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release download --repo KittyCAD/cli --pattern "zoo-x86_64-unknown-linux-musl" --output /tmp/zoo
+          chmod +x /tmp/zoo
+          sudo mv /tmp/zoo /usr/local/bin/zoo
+          zoo --version
+
+      - name: Render changed CAD parts & build portfolio HTML/SEO
+        run: |
+          if [ -n "$ZOO_API_TOKEN" ]; then
+            if [ "${{ inputs.force_render }}" = "true" ]; then
+              python scripts/build-site.py --force
+            else
+              python scripts/build-site.py
+            fi
+          else
+            echo "::notice::ZOO_API_TOKEN secret is not set; rebuilding HTML, SEO metadata, and sitemap from cached renders (--html-only). Add ZOO_API_TOKEN under Settings > Secrets and variables > Actions to enable cloud KCL rendering in CI."
+            python scripts/build-site.py --html-only
+          fi
+
+      - name: Commit updated docs/ to main
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/
+          if git diff --cached --quiet; then
+            echo "No site changes to commit."
+          else
+            git commit -m "chore(site): rebuild portfolio pages and 3D assets [skip ci]"
+            git push
+          fi

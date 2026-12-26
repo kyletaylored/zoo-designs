@@ -1,0 +1,38 @@
+{
+  "title": "Hollow Trophy Base & Placard",
+  "summary": "A thin-wall hollow trophy pedestal with a 12° tilted front pocket sized for a dual-color 3\" × 2\" nameplate placard.",
+  "description": [
+    "Both pedestal styles print upside-down with their flat mounting deck directly on the build plate and 12° outward-flaring walls, forming a rigid 1.6 mm (4-perimeter) hollow shell with zero supports, zero bridging, and no sparse infill required.",
+    "A 1.0 mm deep beveled frame on the tilted front face accepts a snap-in 3\" × 2\" (76.2 × 50.8 mm) parametric placard with a raised 0.6 mm border rim designed for a single-filament-swap two-color print and custom slicer text."
+  ],
+  "tags": ["Display", "Thin-wall", "Multi-color", "Support-free"],
+  "added": "2026-12-17",
+  "specs": {
+    "Height": "64.2 mm (12° wall tilt)",
+    "Placard": "3\" × 2\" (76.2 × 50.8 mm), 0.4 mm slip fit",
+    "Shell": "1.6 mm (4 perimeters, 0% infill)",
+    "Printer": "Bambu Lab X1C, 0.4 mm nozzle"
+  },
+  "variants": [
+    {
+      "id": "round",
+      "name": "Round Flat-Front",
+      "assembly": "main.kcl",
+      "description": "A conical frustum (104 mm top to 131.3 mm base) sliced by an analytic 12° front plane to create a D-shaped top deck and planar placard frame.",
+      "components": [
+        { "file": "trophy-base-round.kcl", "name": "Round hollow pedestal", "count": 1 },
+        { "file": "placard.kcl", "name": "3\" × 2\" placard", "count": 1 }
+      ]
+    },
+    {
+      "id": "square",
+      "name": "Square Tapered",
+      "assembly": "main-square.kcl",
+      "description": "A classic truncated square pyramid tapering from an 82.6 mm (3.25\") square top pad out to a 109.8 mm footprint.",
+      "components": [
+        { "file": "trophy-base.kcl", "name": "Square hollow pedestal", "count": 1 },
+        { "file": "placard.kcl", "name": "3\" × 2\" placard", "count": 1 }
+      ]
+    }
+  ]
+}

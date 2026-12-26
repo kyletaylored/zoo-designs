@@ -7,9 +7,9 @@ exports a .glb for the interactive 3D viewer. Renders are cached by a hash of th
 part's .kcl sources + portfolio.json, so only changed parts are re-rendered.
 
 Usage:
-    python scripts/build-site.py            # render changed parts, rebuild HTML
+    python scripts/build-site.py            # render changed parts, rebuild HTML & SEO
     python scripts/build-site.py --force    # re-render everything
-    python scripts/build-site.py --html-only  # rebuild HTML from cached renders
+    python scripts/build-site.py --html-only  # rebuild HTML, SEO & sitemap from cached renders
 
 Needs the `zoo` CLI and a ZOO_API_TOKEN (read from the environment, or on
 Windows from the user-level environment variable). The token is never written
@@ -36,10 +36,23 @@ PARTS = ROOT / "parts"
 OUT = ROOT / "docs"
 ASSETS = OUT / "assets"
 SITE_TITLE = "Zoo Designs"
+SITE_TAGLINE = "Parametric 3D-Printable CAD Models in KCL"
+SITE_AUTHOR = "Kyle Taylor"
+SITE_URL = os.environ.get("SITE_URL", "https://kyletaylored.com/zoo-designs/").rstrip("/") + "/"
 SITE_INTRO = (
     "Parametric, 3D-printable parts modeled in code with KCL in Zoo Design Studio. "
     "Every design here prints without supports on a Bambu Lab X1C."
 )
+BASE_KEYWORDS = [
+    "3D printing",
+    "parametric CAD",
+    "KCL",
+    "KittyCAD Language",
+    "Zoo Design Studio",
+    "Bambu Lab X1C",
+    "support-free 3D prints",
+    "3D printable models",
+]
 MODEL_VIEWER = "https://ajax.googleapis.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js"
 
 
@@ -79,8 +92,17 @@ def render(part_dir: Path, kcl: str, png: Path, glb: Path, env: dict) -> None:
 
 
 # --------------------------------------------------------------------------- #
-# Minimal PNG autocrop (8-bit RGB/RGBA, non-interlaced) so no Pillow is needed
+# Minimal PNG helpers (8-bit RGB/RGBA, non-interlaced) so no Pillow is needed
 # --------------------------------------------------------------------------- #
+def png_dimensions(path: Path) -> tuple[int, int] | None:
+    if not path.exists():
+        return None
+    data = path.read_bytes()
+    if len(data) < 24 or data[:8] != b"\x89PNG\r\n\x1a\n" or data[12:16] != b"IHDR":
+        return None
+    return struct.unpack(">II", data[16:24])
+
+
 def _paeth(a: int, b: int, c: int) -> int:
     p = a + b - c
     pa, pb, pc = abs(p - a), abs(p - b), abs(p - c)
@@ -178,7 +200,7 @@ def source_hash(part_dir: Path) -> str:
     h = hashlib.sha256()
     for f in sorted(list(part_dir.glob("*.kcl")) + [part_dir / "portfolio.json"]):
         h.update(f.name.encode())
-        h.update(f.read_bytes())
+        h.update(f.read_bytes().replace(b"\r\n", b"\n"))
     return h.hexdigest()
 
 
@@ -191,6 +213,8 @@ def render_files(part: dict) -> list[str]:
     for v in part["variants"]:
         if v.get("assembly"):
             files.append(v["assembly"])
+        elif v.get("hero"):
+            files.append(v["hero"])
         files.extend(c["file"] for c in v["components"])
     return list(dict.fromkeys(files))
 
@@ -212,10 +236,21 @@ def render_part(part: dict, env: dict, force: bool) -> None:
 
 
 # --------------------------------------------------------------------------- #
-# HTML
+# HTML & SEO Metadata
 # --------------------------------------------------------------------------- #
 def esc(s: str) -> str:
     return html.escape(str(s), quote=True)
+
+
+def dedupe(items: list[str]) -> list[str]:
+    seen, out = set(), []
+    for item in items:
+        clean = item.strip()
+        key = clean.lower()
+        if clean and key not in seen:
+            seen.add(key)
+            out.append(clean)
+    return out
 
 
 def repo_url() -> str:
@@ -234,26 +269,101 @@ def hero_file(variant: dict) -> str:
     return variant.get("assembly") or variant.get("hero") or variant["components"][0]["file"]
 
 
+def pieces_label(n: int, adj: str = "") -> str:
+    word = "piece" if n == 1 else "pieces"
+    return f"{n} {adj} {word}".replace("  ", " ").strip()
+
+
 def piece_count(variant: dict) -> int:
     return sum(c["count"] for c in variant["components"])
 
 
-def page(title: str, body: str, root: str, description: str = "") -> str:
-    desc = esc(description or SITE_INTRO)
+def json_ld_tag(payload: dict) -> str:
+    raw = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+    return f'<script type="application/ld+json">{raw}</script>'
+
+
+def page(
+    title: str,
+    body: str,
+    root: str,
+    *,
+    site_url: str,
+    canonical_path: str = "",
+    description: str = "",
+    keywords: list[str] | None = None,
+    og_type: str = "website",
+    image_rel: str = "",
+    image_alt: str = "",
+    published: str = "",
+    tags: list[str] | None = None,
+    json_ld: dict | None = None,
+) -> str:
+    desc_raw = description or SITE_INTRO
+    desc = esc(desc_raw)
+    canonical = f"{site_url}{canonical_path}"
+    kw_list = dedupe((keywords or []) + BASE_KEYWORDS)
+    kw_meta = f'\n<meta name="keywords" content="{esc(", ".join(kw_list))}">' if kw_list else ""
+
+    image_tags = ""
+    twitter_card = "summary"
+    if image_rel:
+        img_url = f"{site_url}{image_rel}"
+        alt = esc(image_alt or title)
+        dims = png_dimensions(OUT / image_rel)
+        dim_tags = ""
+        if dims:
+            dim_tags = (
+                f'\n<meta property="og:image:width" content="{dims[0]}">'
+                f'\n<meta property="og:image:height" content="{dims[1]}">'
+            )
+        image_tags = (
+            f'\n<meta property="og:image" content="{esc(img_url)}">'
+            f'\n<meta property="og:image:type" content="image/png">'
+            f'{dim_tags}'
+            f'\n<meta property="og:image:alt" content="{alt}">'
+            f'\n<meta name="twitter:image" content="{esc(img_url)}">'
+            f'\n<meta name="twitter:image:alt" content="{alt}">'
+        )
+        twitter_card = "summary_large_image"
+
+    article_tags = ""
+    if og_type == "article":
+        if published:
+            article_tags += f'\n<meta property="article:published_time" content="{esc(published)}">'
+        for t in tags or []:
+            article_tags += f'\n<meta property="article:tag" content="{esc(t)}">'
+
+    ld_block = f"\n{json_ld_tag(json_ld)}" if json_ld else ""
+
     return f"""<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{esc(title)}</title>
-<meta name="description" content="{desc}">
+<meta name="description" content="{desc}">{kw_meta}
+<meta name="author" content="{esc(SITE_AUTHOR)}">
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+<meta name="theme-color" content="#f5f3ee" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#151513" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="{esc(canonical)}">
+<meta property="og:type" content="{esc(og_type)}">
+<meta property="og:site_name" content="{esc(SITE_TITLE)}">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content="{esc(title)}">
+<meta property="og:description" content="{desc}">
+<meta property="og:url" content="{esc(canonical)}">{image_tags}{article_tags}
+<meta name="twitter:card" content="{twitter_card}">
+<meta name="twitter:title" content="{esc(title)}">
+<meta name="twitter:description" content="{desc}">
 <link rel="icon" href="{root}assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="{root}assets/site.css">
-<script type="module" src="{MODEL_VIEWER}"></script>
+<script type="module" src="{MODEL_VIEWER}"></script>{ld_block}
 </head>
 <body>
 <header class="site-header">
-  <a class="wordmark" href="{root}"><span class="mark" aria-hidden="true"></span>{esc(SITE_TITLE)}</a>
+  <a class="wordmark" href="{root or './'}"><span class="mark" aria-hidden="true"></span>{esc(SITE_TITLE)}</a>
   <nav><a href="{root}#designs">Designs</a><a href="{repo_url()}">Source</a></nav>
 </header>
 {body}
@@ -266,14 +376,26 @@ def page(title: str, body: str, root: str, description: str = "") -> str:
 """
 
 
-def index_html(parts: list[dict]) -> str:
+def index_html(parts: list[dict], site_url: str, repo: str) -> str:
     cards = []
-    for p in parts:
+    item_list = []
+    all_tags: list[str] = []
+    featured_img = ""
+    featured_alt = ""
+
+    for idx, p in enumerate(parts, start=1):
         v = p["variants"][0]
         img = f"assets/{p['slug']}/{stem(hero_file(v))}.png"
+        if not featured_img:
+            featured_img = img
+            featured_alt = f"{p['title']} — 3D CAD render"
         n_var = len(p["variants"])
-        meta = f"{piece_count(v)} printed pieces" + (f" · {n_var} variants" if n_var > 1 else "")
-        tags = "".join(f"<li>{esc(t)}</li>" for t in p.get("tags", []))
+        n_pcs = piece_count(v)
+        meta = pieces_label(n_pcs, "printed") + (f" · {n_var} variants" if n_var > 1 else "")
+        p_tags = p.get("tags", [])
+        all_tags.extend(p_tags)
+        all_tags.append(p["title"])
+        tags = "".join(f"<li>{esc(t)}</li>" for t in p_tags)
         cards.append(
             f"""<a class="card" href="{p['slug']}/">
   <div class="plate"><img src="{img}" alt="{esc(p['title'])} render" loading="lazy"></div>
@@ -285,6 +407,22 @@ def index_html(parts: list[dict]) -> str:
   </div>
 </a>"""
         )
+        part_url = f"{site_url}{p['slug']}/"
+        model_entry: dict = {
+            "@type": "3DModel",
+            "@id": f"{part_url}#model",
+            "name": p["title"],
+            "description": p["summary"],
+            "url": part_url,
+            "image": f"{site_url}{img}",
+            "isAccessibleForFree": True,
+        }
+        if p.get("added"):
+            model_entry["datePublished"] = p["added"]
+        if p_tags:
+            model_entry["keywords"] = ", ".join(p_tags)
+        item_list.append({"@type": "ListItem", "position": idx, "url": part_url, "item": model_entry})
+
     body = f"""<main>
 <section class="intro">
   <h1>Things I design to print.</h1>
@@ -294,7 +432,54 @@ def index_html(parts: list[dict]) -> str:
 {chr(10).join(cards)}
 </section>
 </main>"""
-    return page(SITE_TITLE, body, "")
+
+    home_title = f"{SITE_TITLE} · {SITE_TAGLINE}"
+    website_node: dict = {
+        "@type": "WebSite",
+        "@id": f"{site_url}#website",
+        "name": SITE_TITLE,
+        "alternateName": home_title,
+        "url": site_url,
+        "description": SITE_INTRO,
+        "inLanguage": "en-US",
+        "author": {"@type": "Person", "name": SITE_AUTHOR},
+    }
+    if repo:
+        website_node["sameAs"] = [repo]
+
+    ld = {
+        "@context": "https://schema.org",
+        "@graph": [
+            website_node,
+            {
+                "@type": "CollectionPage",
+                "@id": f"{site_url}#collection",
+                "url": site_url,
+                "name": home_title,
+                "description": SITE_INTRO,
+                "isPartOf": {"@id": f"{site_url}#website"},
+                "mainEntity": {
+                    "@type": "ItemList",
+                    "numberOfItems": len(item_list),
+                    "itemListElement": item_list,
+                },
+            },
+        ],
+    }
+
+    return page(
+        home_title,
+        body,
+        "",
+        site_url=site_url,
+        canonical_path="",
+        description=SITE_INTRO,
+        keywords=all_tags,
+        og_type="website",
+        image_rel=featured_img,
+        image_alt=featured_alt,
+        json_ld=ld,
+    )
 
 
 def variant_html(p: dict, v: dict, repo: str, active: bool) -> str:
@@ -330,7 +515,7 @@ def variant_html(p: dict, v: dict, repo: str, active: bool) -> str:
     hidden = "" if active else " hidden"
     return f"""<section class="variant" id="variant-{esc(v['id'])}" role="tabpanel" aria-label="{esc(v['name'])}"{hidden}>
   <div class="viewer-wrap">
-    <model-viewer src="{base}/{hero}.glb" poster="{base}/{hero}.png" alt="3D model of {esc(p['title'])}"
+    <model-viewer src="{base}/{hero}.glb" poster="{base}/{hero}.png" alt="3D model of {esc(p['title'])} ({esc(v['name'])})"
       camera-controls touch-action="pan-y" camera-orbit="35deg 62deg auto" shadow-intensity="0.8" exposure="1.0"
       interaction-prompt="none" loading="lazy" reveal="auto"></model-viewer>
     <p class="viewer-label"><span>{esc(assembly_label)}</span> · drag to orbit</p>
@@ -338,14 +523,14 @@ def variant_html(p: dict, v: dict, repo: str, active: bool) -> str:
   <div class="variant-info">
     {f'<p class="variant-desc">{esc(v["description"])}</p>' if v.get("description") else ""}
     {stats}
-    <div class="parts-head"><h3>Parts to print</h3><span>{piece_count(v)} pieces</span></div>
+    <div class="parts-head"><h3>Parts to print</h3><span>{pieces_label(piece_count(v))}</span></div>
     <ul class="parts">{"".join(rows)}</ul>
     {assembly_btn}
   </div>
 </section>"""
 
 
-def part_html(p: dict, repo: str) -> str:
+def part_html(p: dict, site_url: str, repo: str) -> str:
     tabs = ""
     if len(p["variants"]) > 1:
         btns = "".join(
@@ -357,7 +542,8 @@ def part_html(p: dict, repo: str) -> str:
     variants = "\n".join(variant_html(p, v, repo, i == 0) for i, v in enumerate(p["variants"]))
     desc = "".join(f"<p>{esc(d)}</p>" for d in p.get("description", []))
     specs = "".join(f"<div><dt>{esc(k)}</dt><dd>{esc(val)}</dd></div>" for k, val in p.get("specs", {}).items())
-    src = f'<a href="{repo}/tree/main/parts/{p["slug"]}">View KCL source</a>' if repo else ""
+    src_url = f"{repo}/tree/main/parts/{p['slug']}" if repo else ""
+    src = f'<a href="{src_url}">View KCL source</a>' if src_url else ""
     body = f"""<main class="detail">
 <nav class="crumbs"><a href="../">All designs</a></nav>
 <header class="detail-head">
@@ -371,15 +557,139 @@ def part_html(p: dict, repo: str) -> str:
   <dl class="specs">{specs}</dl>
 </section>
 </main>"""
-    return page(f"{p['title']} · {SITE_TITLE}", body, "../", p["summary"])
+
+    seo = p.get("seo", {})
+    page_title = seo.get("title") or f"{p['title']} · {SITE_TITLE}"
+    page_desc = seo.get("description") or p["summary"]
+    p_tags = p.get("tags", [])
+    part_keywords = (
+        seo.get("keywords", [])
+        + [p["title"]]
+        + p_tags
+        + [v["name"] for v in p["variants"]]
+        + list(p.get("specs", {}).values())
+    )
+
+    v0 = p["variants"][0]
+    hero_stem = stem(hero_file(v0))
+    hero_img_rel = f"assets/{p['slug']}/{hero_stem}.png"
+    part_url = f"{site_url}{p['slug']}/"
+
+    encodings = []
+    seen_glb = set()
+    for v in p["variants"]:
+        hs = stem(hero_file(v))
+        glb_url = f"{site_url}assets/{p['slug']}/{hs}.glb"
+        if glb_url not in seen_glb:
+            seen_glb.add(glb_url)
+            encodings.append(
+                {
+                    "@type": "MediaObject",
+                    "name": f"{p['title']} ({v['name']})",
+                    "contentUrl": glb_url,
+                    "encodingFormat": "model/gltf-binary",
+                }
+            )
+
+    props = [
+        {"@type": "PropertyValue", "name": k, "value": val}
+        for k, val in p.get("specs", {}).items()
+    ]
+    if v0.get("print"):
+        pr = v0["print"]
+        props.append({"@type": "PropertyValue", "name": "Print time", "value": pr["time"]})
+        props.append({"@type": "PropertyValue", "name": "Filament", "value": f"{pr['filament_g']} g"})
+
+    model_ld: dict = {
+        "@type": "3DModel",
+        "@id": f"{part_url}#model",
+        "name": p["title"],
+        "description": " ".join([p["summary"]] + p.get("description", [])),
+        "url": part_url,
+        "image": f"{site_url}{hero_img_rel}",
+        "author": {"@type": "Person", "name": SITE_AUTHOR},
+        "isAccessibleForFree": True,
+        "inLanguage": "en-US",
+        "encoding": encodings,
+    }
+    if p.get("added"):
+        model_ld["datePublished"] = p["added"]
+    if p_tags:
+        model_ld["keywords"] = ", ".join(p_tags)
+    if props:
+        model_ld["additionalProperty"] = props
+    if src_url:
+        model_ld["isBasedOn"] = {
+            "@type": "SoftwareSourceCode",
+            "name": f"{p['title']} KCL parametric CAD source",
+            "codeRepository": src_url,
+            "programmingLanguage": "KCL (KittyCAD Language)",
+        }
+
+    ld = {
+        "@context": "https://schema.org",
+        "@graph": [
+            {
+                "@type": "BreadcrumbList",
+                "@id": f"{part_url}#breadcrumb",
+                "itemListElement": [
+                    {"@type": "ListItem", "position": 1, "name": SITE_TITLE, "item": site_url},
+                    {"@type": "ListItem", "position": 2, "name": p["title"], "item": part_url},
+                ],
+            },
+            model_ld,
+        ],
+    }
+
+    return page(
+        page_title,
+        body,
+        "../",
+        site_url=site_url,
+        canonical_path=f"{p['slug']}/",
+        description=page_desc,
+        keywords=part_keywords,
+        og_type="article",
+        image_rel=hero_img_rel,
+        image_alt=f"{p['title']} — 3D CAD render",
+        published=p.get("added", ""),
+        tags=p_tags,
+        json_ld=ld,
+    )
+
+
+def sitemap_xml(parts: list[dict], site_url: str) -> str:
+    dates = [p["added"] for p in parts if p.get("added")]
+    latest = max(dates) if dates else ""
+    urls = [
+        f"  <url>\n    <loc>{esc(site_url)}</loc>"
+        + (f"\n    <lastmod>{esc(latest)}</lastmod>" if latest else "")
+        + "\n  </url>"
+    ]
+    for p in parts:
+        loc = f"{site_url}{p['slug']}/"
+        lastmod = f"\n    <lastmod>{esc(p['added'])}</lastmod>" if p.get("added") else ""
+        urls.append(f"  <url>\n    <loc>{esc(loc)}</loc>{lastmod}\n  </url>")
+    return (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        + "\n".join(urls)
+        + "\n</urlset>\n"
+    )
+
+
+def robots_txt(site_url: str) -> str:
+    return f"User-agent: *\nAllow: /\n\nSitemap: {site_url}sitemap.xml\n"
 
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--force", action="store_true", help="re-render every part")
-    ap.add_argument("--html-only", action="store_true", help="skip rendering; rebuild HTML only")
+    ap.add_argument("--html-only", action="store_true", help="skip rendering; rebuild HTML, SEO & sitemap only")
+    ap.add_argument("--site-url", default=SITE_URL, help="canonical public base URL for SEO & sitemap")
     args = ap.parse_args()
 
+    site_url = args.site_url.rstrip("/") + "/"
     parts = load_parts()
     if not args.html_only:
         env = zoo_env()
@@ -390,12 +700,14 @@ def main() -> None:
     repo = repo_url()
     OUT.mkdir(exist_ok=True)
     (OUT / ".nojekyll").write_text("")
-    (OUT / "index.html").write_text(index_html(parts), encoding="utf-8")
+    (OUT / "index.html").write_text(index_html(parts, site_url, repo), encoding="utf-8")
+    (OUT / "sitemap.xml").write_text(sitemap_xml(parts, site_url), encoding="utf-8")
+    (OUT / "robots.txt").write_text(robots_txt(site_url), encoding="utf-8")
     for p in parts:
         d = OUT / p["slug"]
         d.mkdir(exist_ok=True)
-        (d / "index.html").write_text(part_html(p, repo), encoding="utf-8")
-    print(f"Wrote {len(parts)} design pages to {OUT.relative_to(ROOT)}/")
+        (d / "index.html").write_text(part_html(p, site_url, repo), encoding="utf-8")
+    print(f"Wrote {len(parts)} design pages, sitemap.xml, and robots.txt to {OUT.relative_to(ROOT)}/")
 
 
 if __name__ == "__main__":

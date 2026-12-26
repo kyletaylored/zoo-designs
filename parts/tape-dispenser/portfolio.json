@@ -1,0 +1,27 @@
+{
+  "title": "Snap-Hub Tape Dispenser",
+  "summary": "A minimalist single-piece tape dispenser with a split cantilever snap-ring hub and a built-in pyramidal sawtooth cutter.",
+  "description": [
+    "Two opposing 100° cantilever hub jaws flex inward as you press a standard 1-inch-core tape roll down, then snap back out so the 27.6 mm retaining lip captures the roll while letting it spin freely with 0.6 mm radial clearance. A center push-out hole underneath lets you pop empty cores off cleanly.",
+    "Ten asymmetric 3D pyramidal cutter teeth are integrated straight into the front nose starting 0.8 mm above the build plate, printing upright in one piece with zero supports or metal blades."
+  ],
+  "tags": ["Desk", "Everyday", "Snap-fit", "Support-free", "Single-piece"],
+  "added": "2026-12-24",
+  "specs": {
+    "Tape core": "26.0 mm (1 in) ID, up to 49 mm OD × 18 mm wide",
+    "Cutter": "10 integrated 3D pyramidal teeth (2.1 mm pitch)",
+    "Mechanism": "Dual 100° split snap-ring hub",
+    "Printer": "Bambu Lab X1C, 0.4 mm nozzle"
+  },
+  "variants": [
+    {
+      "id": "default",
+      "name": "Single-Piece",
+      "hero": "main.kcl",
+      "description": "Prints flat on its 2.0 mm base with 4–6 perimeters and Arachne wall generation enabled so the 0.38 mm cutter tips resolve cleanly.",
+      "components": [
+        { "file": "main.kcl", "name": "Tape dispenser", "count": 1 }
+      ]
+    }
+  ]
+}

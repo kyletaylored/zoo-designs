@@ -1,0 +1,57 @@
+{
+  "title": "Shelf Post Spool Holder",
+  "summary": "A tool-free external filament spool holder that clamps onto a 14 × 20 mm metal shelf leg and locks at fixed height with a printed 6 mm pin.",
+  "description": [
+    "Welded shelf cross-bars block sliding a closed sleeve from the top of the upright, and a wall just 4 mm behind the post leaves almost no rear clearance. The clamp solves both by sliding onto the post sideways with a slim 4 mm rear wall, closing the fourth side with a vertical 45° sliding dovetail keeper plate, and locking everything in double shear with a compliant split-barb 6 mm pin.",
+    "The spool spindle prints horizontally on a 45°-tangent flat base so continuous XY perimeter loops carry the cantilever load without layer-line shear, then drops vertically into a 45° V-stopped dovetail hub. A slim 35 mm-head spindle variant drops into the same bracket to fit ~40 mm-bore 0.25 kg mini spools alongside standard 1 kg spools."
+  ],
+  "tags": ["3D Printer", "Workshop", "Dovetail joinery", "Support-free", "Multi-part"],
+  "added": "2026-12-25",
+  "specs": {
+    "Shelf post": "14 × 20 mm tube, 6 mm through-hole",
+    "Spools": "1 kg (55 mm bore) & 0.25 kg (~40 mm bore)",
+    "Joint": "45° sliding dovetails + split-barb pin",
+    "Printer": "Bambu Lab X1C, 0.4 mm nozzle (PETG)"
+  },
+  "variants": [
+    {
+      "id": "straight",
+      "name": "Straight (1 kg)",
+      "assembly": "main-straight.kcl",
+      "description": "Side-entry 4-sided post sleeve with a 45°-gusseted front dovetail hub and 32 mm spool barrel (45 mm retaining lip) pointing straight forward so spools clear the back wall and feed left-to-right.",
+      "components": [
+        { "file": "bracket-straight.kcl", "name": "Side-entry post clamp", "count": 1 },
+        { "file": "spindle.kcl", "name": "Standard spool spindle (45 mm lip)", "count": 1 },
+        { "file": "side-plate-straight.kcl", "name": "Dovetail side keeper", "count": 1 },
+        { "file": "locking-pin-straight.kcl", "name": "6 mm locking pin", "count": 1 }
+      ],
+      "print": { "plates": 1, "time": "3h 09m", "filament_g": 93.2 }
+    },
+    {
+      "id": "straight-small",
+      "name": "Straight (0.25 kg Mini)",
+      "assembly": "main-straight-small.kcl",
+      "description": "Uses the exact same straight post clamp, side keeper, and locking pin with a drop-in 27 mm barrel / 35 mm front-lip spindle that slips through ~40 mm mini-spool openings while retaining a 42 mm rear stop collar.",
+      "components": [
+        { "file": "bracket-straight.kcl", "name": "Side-entry post clamp", "count": 1 },
+        { "file": "spindle-small.kcl", "name": "Mini-spool spindle (35 mm lip)", "count": 1 },
+        { "file": "side-plate-straight.kcl", "name": "Dovetail side keeper", "count": 1 },
+        { "file": "locking-pin-straight.kcl", "name": "6 mm locking pin", "count": 1 }
+      ],
+      "print": { "plates": 1, "time": "2h 46m", "filament_g": 81.7 }
+    },
+    {
+      "id": "l-arm",
+      "name": "Gusseted L-Arm",
+      "assembly": "main.kcl",
+      "description": "Front-entry U-clamp with a rear dovetail keeper plate and a 108 mm gusseted truss offset arm that steps past an adjacent left side wall before turning the spindle 90° forward.",
+      "components": [
+        { "file": "bracket.kcl", "name": "Gusseted L-arm clamp", "count": 1 },
+        { "file": "spindle.kcl", "name": "Standard spool spindle (45 mm lip)", "count": 1 },
+        { "file": "back-plate.kcl", "name": "Dovetail back keeper", "count": 1 },
+        { "file": "locking-pin.kcl", "name": "6 mm locking pin", "count": 1 }
+      ],
+      "print": { "plates": 1, "time": "4h 30m", "filament_g": 137.2 }
+    }
+  ]
+}

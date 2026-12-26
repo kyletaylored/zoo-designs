@@ -79,12 +79,13 @@ Just describe the part you want in chat, e.g.:
 
 The designs are published as a static portfolio at **https://kyletaylored.com/zoo-designs/**, served by GitHub Pages from `docs/` on `main`.
 
-- Each part folder that should appear on the site has a `portfolio.json` (title, summary, specs, variants, and the components to print with their counts). Set `"publish": false` to hide a part.
-- Rebuild after changing a design:
+- Each part folder that should appear on the site has a `portfolio.json` (title, summary, specs, variants, components to print with their counts, and optional `seo` overrides). Set `"publish": false` to hide a part.
+- **Automated GitHub Action (`.github/workflows/build-site.yml`)**: Pushing changes under `parts/`, `lib/`, or `scripts/build-site.py` to `main` automatically rebuilds `docs/` (including Open Graph / Twitter Cards, `Schema.org` `3DModel` JSON-LD, `sitemap.xml`, and `robots.txt`) and commits any updated site files back to `main`. Add `ZOO_API_TOKEN` under **Settings → Secrets and variables → Actions** so CI can also render new `.png` / `.glb` assets with the `zoo` CLI.
+- **Local rebuild**:
 
   ```powershell
   python scripts/build-site.py
   ```
 
-  This renders an isometric PNG and an interactive `.glb` for each assembly and component with the `zoo` CLI (needs `ZOO_API_TOKEN`), caches renders by source hash so only changed parts re-render, and regenerates the HTML. Use `--force` to re-render everything or `--html-only` to skip rendering. Commit the updated `docs/` folder to publish.
+  This renders an isometric PNG and an interactive `.glb` for each assembly and component with the `zoo` CLI (needs `ZOO_API_TOKEN`), caches renders by source hash so only changed parts re-render, and regenerates the HTML, SEO metadata, and `sitemap.xml`. Use `--force` to re-render everything or `--html-only` to skip rendering.
 - Styles and page behavior live in `docs/assets/site.css` and `docs/assets/site.js`.
