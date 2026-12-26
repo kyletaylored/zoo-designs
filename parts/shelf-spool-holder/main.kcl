@@ -1,0 +1,59 @@
+// External Shelf Corner-Post Filament Spool Holder — Complete Assembled 3D Preview (Entrypoint)
+// Open this project in Zoo Design Studio to inspect all 4 interlocking 3D-printed components
+// positioned in their exact right-handed installed pose around the Front-Left shelf corner post:
+// - Post centerline at (X = 0, Y = 0), existing 6.0 mm post hole axis along Y at (X = 0, Z = 0).
+// - +X = Right (away from Left Wood Wall), -Y = Front (toward viewer), +Y = Back (into shelf), +Z = Up.
+// To 3D print (all 4 parts fit on 1 Bambu Lab X1C build plate with 0% supports):
+// - bracket.kcl     (1x, upside-down on Z = 0)
+// - back-plate.kcl  (1x, flat on Z = 0)
+// - spindle.kcl     (1x, horizontally flat on Z = 0)
+// - locking-pin.kcl (1x, horizontally flat on Z = 0)
+@settings(defaultLengthUnit = mm, kclVersion = 2.0)
+
+import * from "params.kcl"
+import "bracket.kcl" as printableBracket
+import "back-plate.kcl" as printableBackPlate
+import "spindle.kcl" as printableSpindle
+import "locking-pin.kcl" as printableLockingPin
+
+// 1. Main Post U-Clamp + Gusseted Truss Arm (flip upright from upside-down print pose)
+// Maps (x, y, z) -> (x, -y, holeToTop - z): slim left wall on -X, front wall on -Y (-16.25), arm on +X.
+installedBracket = printableBracket
+  |> rotate(axis = [1, 0, 0], angle = 180deg, global = true)
+  |> translate(
+       x = 0,
+       y = 0,
+       z = holeToTop,
+       global = true,
+     )
+
+// 2. Sliding 45 deg Dovetail Back Keeper Plate (seated in rear +Y dovetail rails at Y = +10.25 .. +16.25)
+// Wide inner face (z_print = 0) faces -Y at Y = +10.25; narrow outer face (z_print = 6.0) sits flush at Y = +16.25.
+installedBackPlate = printableBackPlate
+  |> rotate(axis = [0, 1, 0], angle = 180deg, global = true)
+  |> rotate(axis = [1, 0, 0], angle = 90deg, global = true)
+  |> translate(
+       x = 0,
+       y = pocketHalfDepth,
+       z = -holeFromBottom,
+       global = true,
+     )
+
+// 3. Forward Low-Friction Spool Spindle (seated in right hub at X = +108.0 mm, pointing forward along -Y)
+installedSpindle = printableSpindle
+  |> rotate(axis = [0, 0, 1], angle = 180deg, global = true)
+  |> translate(
+       x = armOffsetX,
+       y = clampFrontY,
+       z = holeToTop - collarTopZ,
+       global = true,
+     )
+
+// 4. Front-to-Back 6 mm Double-Shear Locking Pin (inserted from -Y front face Y = -16.25 mm toward +Y back)
+installedLockingPin = printableLockingPin
+  |> translate(
+       x = 0,
+       y = clampFrontY,
+       z = -pinCenterZ,
+       global = true,
+     )

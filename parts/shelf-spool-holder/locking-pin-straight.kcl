@@ -1,0 +1,129 @@
+// External Shelf Spool Holder (Straight Forward -Y Variation) — Left-to-Right 6 mm Locking Pin (Print 1x)
+// Print orientation: Horizontally flat on XY plane (Z = 0). 100% support-free on Bambu Lab X1C.
+// Sized specifically for the 26.50 mm Left-to-Right (X) clamped stack:
+// - 6.00 mm (-X left wall) + 14.50 mm (14 mm steel post X-width) + 6.00 mm (+X side-plate-straight.kcl) = 26.50 mm.
+// - 27.00 mm clear cylindrical span + 6.36 mm compliant split-tine retention detent clicks snugly right
+// outside side-plate-straight.kcl at X = +13.25 mm with only 0.50 mm axial clearance (33.50 mm total shaft).
+@settings(defaultLengthUnit = mm, kclVersion = 2.0)
+
+import * from "params.kcl"
+
+// =============================================================================
+// 1. Low-Profile Finger-Pull Head (Extended to Z = -1.2 before final Z = 0 bed slice)
+// =============================================================================
+headHalfW = pinHeadWidth / 2
+headShoulderHalfW = headHalfW - 0.6
+headWaistHalfW = headHalfW - 1.4
+headBasePlane = offsetPlane(XY, offset = -1.2)
+
+headRaw = startSketchOn(headBasePlane)
+  |> startProfile(at = [-headShoulderHalfW, 0])
+  |> line(endAbsolute = [headShoulderHalfW, 0])
+  |> line(endAbsolute = [headWaistHalfW, -0.8])
+  |> line(endAbsolute = [headWaistHalfW, -1.5])
+  |> line(endAbsolute = [headHalfW, -2.9])
+  |> line(endAbsolute = [headHalfW, -pinHeadThickness])
+  |> line(endAbsolute = [-headHalfW, -pinHeadThickness])
+  |> line(endAbsolute = [-headHalfW, -2.9])
+  |> line(endAbsolute = [-headWaistHalfW, -1.5])
+  |> line(endAbsolute = [-headWaistHalfW, -0.8])
+  |> close()
+  |> extrude(length = pinHeadHeight + 1.2)
+
+headChamferPlane = {
+  origin = { x = 0, y = 0.5, z = 0 },
+  xAxis = { x = 1, y = 0, z = 0 },
+  yAxis = { x = 0, y = 0, z = 1 }
+}
+
+headBevelRight = startSketchOn(headChamferPlane)
+  |> startProfile(at = [
+       headHalfW - pinHeadChamfer,
+       pinHeadHeight + 0.4
+     ])
+  |> line(endAbsolute = [headHalfW + 0.4, pinHeadHeight + 0.4])
+  |> line(endAbsolute = [
+       headHalfW + 0.4,
+       pinHeadHeight - pinHeadChamfer - 0.4
+     ])
+  |> close()
+  |> extrude(length = pinHeadThickness + 1.0)
+
+headBevelLeft = startSketchOn(headChamferPlane)
+  |> startProfile(at = [-headHalfW - 0.4, pinHeadHeight + 0.4])
+  |> line(endAbsolute = [
+       -headHalfW + pinHeadChamfer,
+       pinHeadHeight + 0.4
+     ])
+  |> line(endAbsolute = [
+       -headHalfW - 0.4,
+       pinHeadHeight - pinHeadChamfer - 0.4
+     ])
+  |> close()
+  |> extrude(length = pinHeadThickness + 1.0)
+
+pinHead = subtract(headRaw, tools = [headBevelRight, headBevelLeft])
+
+// =============================================================================
+// 2. Analytic Revolved Shaft + Detent Bump + Tapered Lead-In Tip (33.50 mm Shaft)
+// =============================================================================
+yBumpStart = pinStraightClearSpan
+yBumpPeak = pinStraightClearSpan + pinBumpLength / 2
+yBumpEnd = pinStraightClearSpan + pinBumpLength
+yTip = pinStraightTotalLength
+rBump = pinRadius + pinBumpHeight
+
+shaftRevolvePlane = offsetPlane(XY, offset = pinCenterZ)
+
+shaftProfile = startSketchOn(shaftRevolvePlane)
+  |> startProfile(at = [0, -1.2])
+  |> line(endAbsolute = [pinRadius, -1.2])
+  |> line(endAbsolute = [pinRadius, yBumpStart])
+  |> line(endAbsolute = [rBump, yBumpPeak])
+  |> line(endAbsolute = [pinRadius, yBumpEnd])
+  |> line(endAbsolute = [pinTipRadius, yTip])
+  |> line(endAbsolute = [0, yTip])
+  |> close()
+
+shaftRevolved = revolve(shaftProfile, angle = 360deg, axis = Y)
+
+pinCombined = union([pinHead, shaftRevolved])
+
+// =============================================================================
+// 3. Flat Z = 0 Build-Plate Chord Slice
+// =============================================================================
+bedFloorPlane = offsetPlane(XY, offset = -5.0)
+
+bedSliceCutter = startSketchOn(bedFloorPlane)
+  |> startProfile(at = [
+       -headHalfW - 2.0,
+       -pinHeadThickness - 2.0
+     ])
+  |> line(endAbsolute = [
+       headHalfW + 2.0,
+       -pinHeadThickness - 2.0
+     ])
+  |> line(endAbsolute = [headHalfW + 2.0, yTip + 2.0])
+  |> line(endAbsolute = [-headHalfW - 2.0, yTip + 2.0])
+  |> close()
+  |> extrude(length = 5.0)
+
+pinFlatBase = subtract(pinCombined, tools = [bedSliceCutter])
+
+// =============================================================================
+// 4. Compliant Vertical Split-Tine Flex Slot
+// =============================================================================
+slotStartY = yTip - pinStraightSlotLength
+slotHalfW = pinSlotWidth / 2
+slotCutPlane = offsetPlane(XY, offset = -0.5)
+
+flexSlotCutter = startSketchOn(slotCutPlane)
+  |> startProfile(at = [-slotHalfW, slotStartY])
+  |> line(endAbsolute = [slotHalfW, slotStartY])
+  |> line(endAbsolute = [slotHalfW, yTip + 1.0])
+  |> line(endAbsolute = [-slotHalfW, yTip + 1.0])
+  |> close()
+  |> extrude(length = pinHeadHeight)
+
+lockingPinStraightSolid = subtract(pinFlatBase, tools = [flexSlotCutter])
+lockingPinStraightSolid

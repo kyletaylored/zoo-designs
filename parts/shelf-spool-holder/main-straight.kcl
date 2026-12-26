@@ -1,0 +1,59 @@
+// External Shelf Corner-Post Filament Spool Holder (Straight Forward -Y Variation) — Assembled 3D Preview
+// Right-handed installed coordinate frame (+X = Right, -Y = Front toward viewer, +Y = Back toward wood wall, +Z = Up):
+// - Steel post: 14.0 mm Front/Back (X = -7.0 .. +7.0) x 20.0 mm Left/Right (Y = -10.0 .. +10.0).
+// - Existing 6.0 mm post through-hole runs Left-to-Right along X at (Y = 0, Z = 0).
+// - bracket-straight.kcl slides sideways (-X -> +X) onto the post, slipping its slim 4.0 mm +Y back wall
+// (Y = +10.25 .. +14.25 mm) cleanly into the 4-5 mm gap in front of the Back Wood Wall.
+// - side-plate-straight.kcl slides vertically into the +X right dovetail rails (X = +7.25 .. +13.25 mm).
+// - locking-pin-straight.kcl inserts Left-to-Right (-X -> +X) across the 26.50 mm stack and clicks captive.
+// - Shared spindle.kcl docks vertically into the -Y front hub (Y = -35.0 mm) pointing straight forward (-Y),
+// supported by an exact 45 deg diagonal under-gusset so a 200 mm spool clears the Back Wood Wall by ~57 mm!
+@settings(defaultLengthUnit = mm, kclVersion = 2.0)
+
+import * from "params.kcl"
+import "bracket-straight.kcl" as printableBracketStraight
+import "side-plate-straight.kcl" as printableSidePlateStraight
+import "spindle.kcl" as printableSpindle
+import "locking-pin-straight.kcl" as printableLockingPinStraight
+
+// 1. Side-Entry Post Clamp + 45 deg Under-Gusseted -Y Front Dovetail Hub (flipped upright from print pose)
+installedBracketStraight = printableBracketStraight
+  |> rotate(axis = [1, 0, 0], angle = 180deg, global = true)
+  |> translate(
+       x = 0,
+       y = 0,
+       z = holeToTop,
+       global = true,
+     )
+
+// 2. +X Right Sliding 45 deg Dovetail Side Keeper Plate (X = +7.25 .. +13.25 mm, centered at Y = 0)
+// R_z(+90 deg) * R_x(+90 deg) maps (x, y, z) -> (z, x, y): wide inner face (z = 0) faces -X at X = +7.25.
+installedSidePlateStraight = printableSidePlateStraight
+  |> rotate(axis = [1, 0, 0], angle = 90deg, global = true)
+  |> rotate(axis = [0, 0, 1], angle = 90deg, global = true)
+  |> translate(
+       x = pocketHalfWidth,
+       y = 0,
+       z = -holeFromBottom,
+       global = true,
+     )
+
+// 3. Shared Forward Low-Friction Spool Spindle (seated in -Y front hub at X = 0, Y = -35.0 mm, pointing -Y)
+installedSpindleStraight = printableSpindle
+  |> rotate(axis = [0, 0, 1], angle = 180deg, global = true)
+  |> translate(
+       x = 0,
+       y = -straightHubFaceOffsetY,
+       z = holeToTop - collarTopZ,
+       global = true,
+     )
+
+// 4. Left-to-Right 6 mm Double-Shear Locking Pin (inserted from -X left face X = -13.25 mm toward +X right)
+installedLockingPinStraight = printableLockingPinStraight
+  |> rotate(axis = [0, 0, 1], angle = -90deg, global = true)
+  |> translate(
+       x = straightClampLeftX,
+       y = 0,
+       z = -pinCenterZ,
+       global = true,
+     )

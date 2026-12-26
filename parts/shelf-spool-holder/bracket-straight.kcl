@@ -1,0 +1,201 @@
+// External Shelf Spool Holder (Straight Forward -Y Variation) — Side-Entry Post Clamp + -Y Front Hub (Print 1x)
+// Print orientation: Upside-down with flat top deck (Z_installed = +36.0 mm) on XY plane (Z = 0 .. 64.0 mm).
+// 100% support-free on Bambu Lab X1C (every overhang <= 45.0 deg, 0.00 mm flat bridging):
+// - Post cross-section: 14.0 mm Front/Back (X) x 20.0 mm Left/Right (Y), with 6.0 mm Left-to-Right (X) pin hole.
+// - Slim 4.0 mm +Y Back Wall (Y_installed = +10.25 .. +14.25 mm) with 0.7 mm 45 deg outer chamfers slips
+// effortlessly between the steel post and the Back Wood Wall when slid sideways (-X -> +X) onto the post.
+// - Solid 6.0 mm -X Left Wall (X = -13.25 .. -7.25 mm) with 6.25 mm 45 deg teardrop pin hole at (Y = 0, Z = 0).
+// - Open +X Right Side provides full-height 45 deg sliding dovetail rails (X = +7.25 .. +13.25 mm) for
+// side-plate-straight.kcl, locked in double shear by locking-pin-straight.kcl.
+// - Directly off the 14 mm -Y Front Face, flares at 45 deg forward of Y = -15.50 mm into a 36.0 mm wide
+// -Y Front Dovetail Hub (Y_installed = -35.00 mm) supported by an exact 45 deg diagonal under-gusset,
+// accepting the shared spindle.kcl pointing straight forward (-Y) so spools spin Left-to-Right.
+@settings(defaultLengthUnit = mm, kclVersion = 2.0)
+
+import * from "params.kcl"
+
+// Print-pose coordinates (x, y, z) -> installed coordinates (X, Y, Z) via rotate(X, 180deg) + translate(z = 36):
+// X_installed = x
+// Y_installed = -y  (print y = -14.25 -> installed +14.25 Back; print y = +35.00 -> installed -35.00 Front)
+// Z_installed = holeToTop - z  (z = 0 is top deck +36.0; z = 36.0 is pin axis 0.0; z = 64.0 is bottom -28.0)
+
+
+printBackY = -straightClampBackY // -14.25 mm in print pose (-> Y_installed = +14.25 mm slim Back Wall)
+printFlareStartY = straightFrontNeckY // +15.50 mm in print pose (-> Y_installed = -15.50 mm)
+printFlareEndY = straightFlareEndY // +20.25 mm in print pose (-> Y_installed = -20.25 mm)
+printHubFrontY = straightHubFaceOffsetY // +35.00 mm in print pose (-> Y_installed = -35.00 mm Front Hub Face)
+
+
+hubHalfX = straightHubHalfWidthX // 18.00 mm
+hc = straightHubCornerChamfer // 1.50 mm
+lc = leftOuterChamfer // 0.70 mm
+
+
+// =============================================================================
+// 1. Unified Outer Footprint Extrusion (Side-Entry Sleeve + 45 deg Flare + -Y Front Hub)
+// =============================================================================
+outerRaw = startSketchOn(XY)
+  |> startProfile(at = [straightClampLeftX + lc, printBackY])
+  |> line(endAbsolute = [straightClampRightX - lc, printBackY])
+  |> line(endAbsolute = [straightClampRightX, printBackY + lc])
+  |> line(endAbsolute = [straightClampRightX, printFlareStartY])
+  |> line(endAbsolute = [hubHalfX, printFlareEndY])
+  |> line(endAbsolute = [hubHalfX, printHubFrontY - hc])
+  |> line(endAbsolute = [hubHalfX - hc, printHubFrontY])
+  |> line(endAbsolute = [-hubHalfX + hc, printHubFrontY])
+  |> line(endAbsolute = [-hubHalfX, printHubFrontY - hc])
+  |> line(endAbsolute = [-hubHalfX, printFlareEndY])
+  |> line(endAbsolute = [straightClampLeftX, printFlareStartY])
+  |> line(endAbsolute = [straightClampLeftX, printBackY + lc])
+  |> close()
+  |> extrude(length = clampHeight)
+
+// =============================================================================
+// 2. Exact 45 deg Diagonal Front Under-Gusset & Slim Back Wall Lead-In Chamfer (YZ Profile)
+// Plane normal (+Y) x (+Z) = +X, extruding from x = -19.0 to +19.0 across entire width.
+// =============================================================================
+yzProfilePlane = {
+  origin = { x = -hubHalfX - 1.0, y = 0, z = 0 },
+  xAxis = { x = 0, y = 1, z = 0 },
+  yAxis = { x = 0, y = 0, z = 1 }
+}
+
+gussetProfileTrim = startSketchOn(yzProfilePlane)
+  |> startProfile(at = [
+       straightGussetStartOffsetY,
+       clampHeight
+     ])
+  |> line(endAbsolute = [
+       straightGussetEndOffsetY,
+       straightHubHeight
+     ])
+  |> line(endAbsolute = [
+       printHubFrontY + 1.0,
+       straightHubHeight
+     ])
+  |> line(endAbsolute = [
+       printHubFrontY + 1.0,
+       clampHeight + 1.0
+     ])
+  |> line(endAbsolute = [
+       straightGussetStartOffsetY,
+       clampHeight + 1.0
+     ])
+  |> close()
+  |> extrude(length = straightHubWidthX + 2.0)
+
+backSlimBevelCutter = startSketchOn(yzProfilePlane)
+  |> startProfile(at = [printBackY - 0.5, clampHeight - lc])
+  |> line(endAbsolute = [printBackY + lc, clampHeight + 0.5])
+  |> line(endAbsolute = [printBackY - 0.5, clampHeight + 0.5])
+  |> close()
+  |> extrude(length = straightHubWidthX + 2.0)
+
+bracketOuter = subtract(outerRaw, tools = [gussetProfileTrim, backSlimBevelCutter])
+
+// =============================================================================
+// 3. Cut 1: Steel Post Channel (14.50 X x 20.50 Y mm) + Right (+X) 45 deg Side Dovetail Slot
+// Combined into a single non-intersecting 12-vertex XY profile extruded through Z.
+// =============================================================================
+xSlotInner = pocketHalfWidth
+xSlotFlareStart = pocketHalfWidth + sideSlotFrontLand
+xSlotFlareEnd = xSlotFlareStart + sideSlotFlare
+xSlotExit = straightClampRightX + 1.0
+
+postAndSideDovetailPlane = offsetPlane(XY, offset = -0.5)
+
+postAndSideDovetailCutter = startSketchOn(postAndSideDovetailPlane)
+  |> startProfile(at = [-pocketHalfWidth, -pocketHalfDepth])
+  |> line(endAbsolute = [xSlotInner, -pocketHalfDepth])
+  |> line(endAbsolute = [xSlotInner, -sideSlotWideHalf])
+  |> line(endAbsolute = [xSlotFlareStart, -sideSlotWideHalf])
+  |> line(endAbsolute = [xSlotFlareEnd, -sideSlotNeckHalf])
+  |> line(endAbsolute = [xSlotExit, -sideSlotNeckHalf])
+  |> line(endAbsolute = [xSlotExit, sideSlotNeckHalf])
+  |> line(endAbsolute = [xSlotFlareEnd, sideSlotNeckHalf])
+  |> line(endAbsolute = [xSlotFlareStart, sideSlotWideHalf])
+  |> line(endAbsolute = [xSlotInner, sideSlotWideHalf])
+  |> line(endAbsolute = [xSlotInner, pocketHalfDepth])
+  |> line(endAbsolute = [-pocketHalfWidth, pocketHalfDepth])
+  |> close()
+  |> extrude(length = clampHeight + 1.0)
+
+bracketWithPostSlot = subtract(bracketOuter, tools = [postAndSideDovetailCutter])
+
+// =============================================================================
+// 4. Cut 2: Left (-X) 6.25 mm Teardrop Locking-Pin Hole Along X (45 deg Crown Pointing +Z)
+// =============================================================================
+rPinHole = pinHoleDia / 2
+xtPin = rPinHole * s45
+zPinCenter = holeToTop
+zPinApex = zPinCenter + rPinHole * sqrt(2)
+
+leftPinHolePlane = {
+  origin = {
+    x = straightClampLeftX - 0.75,
+    y = 0,
+    z = 0
+  },
+  xAxis = { x = 0, y = 1, z = 0 },
+  yAxis = { x = 0, y = 0, z = 1 }
+}
+
+teardropPinCutter = startSketchOn(leftPinHolePlane)
+  |> startProfile(at = [0, zPinApex])
+  |> line(endAbsolute = [-xtPin, zPinCenter + xtPin])
+  |> tangentialArc(endAbsolute = [0, zPinCenter - rPinHole])
+  |> tangentialArc(endAbsolute = [xtPin, zPinCenter + xtPin])
+  |> close()
+  |> extrude(length = straightLeftWallThickness + 1.5)
+
+bracketWithPinHole = subtract(bracketWithPostSlot, tools = [teardropPinCutter])
+
+// =============================================================================
+// 5. Cut 3: Front (-Y) Vertical 45 deg Sliding Dovetail Mortise + 45 deg Gable V-Stop Roof
+// Centered at X = 0, opening onto printHubFrontY (+35.00 -> Y_installed = -35.00 mm).
+// =============================================================================
+ySockMouth = printHubFrontY + 0.6
+ySockNeckEnd = printHubFrontY - socketNeckLand
+ySockFlareEnd = printHubFrontY - socketFlareEndDepth
+ySockBack = printHubFrontY - socketTotalDepth
+
+socketPlane = offsetPlane(XY, offset = -0.5)
+
+socketRawPrism = startSketchOn(socketPlane)
+  |> startProfile(at = [-socketNeckHalf, ySockMouth])
+  |> line(endAbsolute = [socketNeckHalf, ySockMouth])
+  |> line(endAbsolute = [socketNeckHalf, ySockNeckEnd])
+  |> line(endAbsolute = [socketBaseHalf, ySockFlareEnd])
+  |> line(endAbsolute = [socketBaseHalf, ySockBack])
+  |> line(endAbsolute = [-socketBaseHalf, ySockBack])
+  |> line(endAbsolute = [-socketBaseHalf, ySockFlareEnd])
+  |> line(endAbsolute = [-socketNeckHalf, ySockNeckEnd])
+  |> close()
+  |> extrude(length = socketApexZ + 1.5)
+
+gableTrimMargin = socketBaseHalf + 1.5
+gableTrimPlane = {
+  origin = { x = 0, y = ySockMouth + 0.6, z = 0 },
+  xAxis = { x = 1, y = 0, z = 0 },
+  yAxis = { x = 0, y = 0, z = 1 }
+}
+
+socketGableRoofTrim = startSketchOn(gableTrimPlane)
+  |> startProfile(at = [
+       -gableTrimMargin,
+       socketApexZ - gableTrimMargin
+     ])
+  |> line(endAbsolute = [0, socketApexZ])
+  |> line(endAbsolute = [
+       gableTrimMargin,
+       socketApexZ - gableTrimMargin
+     ])
+  |> line(endAbsolute = [gableTrimMargin, socketApexZ + 2.5])
+  |> line(endAbsolute = [-gableTrimMargin, socketApexZ + 2.5])
+  |> close()
+  |> extrude(length = socketTotalDepth + 2.5)
+
+spindleSocketCutter = subtract(socketRawPrism, tools = [socketGableRoofTrim])
+
+bracketStraightSolid = subtract(bracketWithPinHole, tools = [spindleSocketCutter])
+bracketStraightSolid

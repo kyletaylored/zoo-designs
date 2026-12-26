@@ -1,0 +1,160 @@
+// External Shelf Spool Holder — Forward Low-Friction Spool Spindle (Print 1x)
+// Print orientation: Horizontally flat on XY plane (Z = 0). 100% support-free on Bambu Lab X1C.
+// Architecture (100% analytical B-rep cylinders, cones & planes — zero NURBS lofts):
+// - Top 270 deg of the 32.0 mm barrel is a true smooth cylinder for low-friction 1 kg spool rotation;
+// bottom 90 deg transitions at exact 45 deg circle tangents to a 13.25 mm wide flat bed base on Z = 0.
+// - Continuous full-length horizontal XY perimeters run from the rear dovetail tenon ears straight through
+// the 8.0 mm thrust collar, 78.0 mm spool barrel, and front retaining lip for maximum cantilever strength.
+// - Revolved 42.0 mm thrust collar (40.4 deg bed contact angle) & revolved 45.0 mm iQless retaining lip
+// (44.7 deg bed contact angle, 45 deg rear/front ramps) are sliced flat onto Z = 0 in one clean cut.
+// - Heavy-duty 45 deg sliding dovetail tenon with 45 deg self-centering bottom V-wedge seats under gravity.
+@settings(defaultLengthUnit = mm, kclVersion = 2.0)
+
+import * from "params.kcl"
+
+// =============================================================================
+// 1. Extruded 32.0 mm Spool Barrel (270 deg Cylinder + Exact 45 deg Tangent Base)
+// Extended to Z = -1.5 below bed before final Z = 0 slice to eliminate coplanar union seams.
+// =============================================================================
+xtBarrel = spindleRadius * s45
+ztBarrel = spindleCenterZ - xtBarrel
+zSubBed = -1.5
+xbBarrelSub = xtBarrel - ztBarrel - zSubBed
+zTopBarrel = spindleCenterZ + spindleRadius
+
+yBarrelEmbedStart = 1.5
+yBarrelEmbedEnd = lipCrestStartY + 1.0
+
+barrelPlane = {
+  origin = { x = 0, y = yBarrelEmbedEnd, z = 0 },
+  xAxis = { x = 1, y = 0, z = 0 },
+  yAxis = { x = 0, y = 0, z = 1 }
+}
+
+barrelExtruded = startSketchOn(barrelPlane)
+  |> startProfile(at = [-xbBarrelSub, zSubBed])
+  |> line(endAbsolute = [xbBarrelSub, zSubBed])
+  |> line(endAbsolute = [xtBarrel, ztBarrel])
+  |> tangentialArc(endAbsolute = [0, zTopBarrel])
+  |> tangentialArc(endAbsolute = [-xtBarrel, ztBarrel])
+  |> close()
+  |> extrude(length = yBarrelEmbedEnd - yBarrelEmbedStart)
+
+// =============================================================================
+// 2. Analytic Revolved 42.0 mm Thrust Collar & 45.0 mm iQless Front Retaining Lip
+// Both revolved around centerline (X = 0, Z = spindleCenterZ) on horizontal plane Z = spindleCenterZ.
+// =============================================================================
+spindleAxisPlane = offsetPlane(XY, offset = spindleCenterZ)
+
+collarProfile = startSketchOn(spindleAxisPlane)
+  |> startProfile(at = [0, 0])
+  |> line(endAbsolute = [collarRadius, 0])
+  |> line(endAbsolute = [collarRadius, barrelStartY])
+  |> line(endAbsolute = [0, barrelStartY])
+  |> close()
+
+collarRevolved = revolve(collarProfile, angle = 360deg, axis = Y)
+
+// Lip starts 1.0 mm inside barrel (r = 15.0 at Y = barrelEndY - 1.0) so 45 deg cone crosses barrel cleanly
+yLipEmbedStart = barrelEndY - 1.0
+rLipEmbedStart = spindleRadius - 1.0
+
+lipProfile = startSketchOn(spindleAxisPlane)
+  |> startProfile(at = [0, yLipEmbedStart])
+  |> line(endAbsolute = [rLipEmbedStart, yLipEmbedStart])
+  |> line(endAbsolute = [lipRadius, lipCrestStartY])
+  |> line(endAbsolute = [lipRadius, lipCrestEndY])
+  |> line(endAbsolute = [lipNoseRadius, spindleTipY])
+  |> line(endAbsolute = [0, spindleTipY])
+  |> close()
+
+lipRevolved = revolve(lipProfile, angle = 360deg, axis = Y)
+
+// =============================================================================
+// 3. Rear Vertical 45 deg Sliding Dovetail Tenon (Embedded 2.0 mm Inside Collar)
+// =============================================================================
+yFlareEnd = -(spindleTenonNeckLand + spindleTenonFlare)
+tenonBasePlane = offsetPlane(XY, offset = -2.0)
+
+tenonRaw = startSketchOn(tenonBasePlane)
+  |> startProfile(at = [-spindleTenonNeckHalf, 2.0])
+  |> line(endAbsolute = [spindleTenonNeckHalf, 2.0])
+  |> line(endAbsolute = [
+       spindleTenonNeckHalf,
+       -spindleTenonNeckLand
+     ])
+  |> line(endAbsolute = [spindleTenonBaseHalf, yFlareEnd])
+  |> line(endAbsolute = [
+       spindleTenonBaseHalf,
+       -spindleTenonDepth
+     ])
+  |> line(endAbsolute = [
+       -spindleTenonBaseHalf,
+       -spindleTenonDepth
+     ])
+  |> line(endAbsolute = [-spindleTenonBaseHalf, yFlareEnd])
+  |> line(endAbsolute = [
+       -spindleTenonNeckHalf,
+       -spindleTenonNeckLand
+     ])
+  |> close()
+  |> extrude(length = spindleTenonHeight + 2.0)
+
+spindleCombined = union([
+  tenonRaw,
+  collarRevolved,
+  barrelExtruded,
+  lipRevolved
+])
+
+// =============================================================================
+// 4. Flat Z = 0 Build-Plate Slice + Tenon 45 deg Self-Centering Bottom V-Wedge
+// =============================================================================
+bedCutPlane = offsetPlane(XY, offset = -10.0)
+
+bedSliceCutter = startSketchOn(bedCutPlane)
+  |> startProfile(at = [
+       -lipRadius - 4.0,
+       -spindleTenonDepth - 3.0
+     ])
+  |> line(endAbsolute = [
+       lipRadius + 4.0,
+       -spindleTenonDepth - 3.0
+     ])
+  |> line(endAbsolute = [lipRadius + 4.0, spindleTipY + 3.0])
+  |> line(endAbsolute = [-lipRadius - 4.0, spindleTipY + 3.0])
+  |> close()
+  |> extrude(length = 10.0)
+
+spindleFlatBase = subtract(spindleCombined, tools = [bedSliceCutter])
+
+wedgeCutPlane = {
+  origin = { x = 0, y = -0.04, z = 0 },
+  xAxis = { x = 1, y = 0, z = 0 },
+  yAxis = { x = 0, y = 0, z = 1 }
+}
+
+wedgeRightCutter = startSketchOn(wedgeCutPlane)
+  |> startProfile(at = [spindleTenonFlatBaseHalf, -0.5])
+  |> line(endAbsolute = [spindleTenonBaseHalf + 1.0, -0.5])
+  |> line(endAbsolute = [
+       spindleTenonBaseHalf + 1.0,
+       spindleTenonCheekZ + 1.0
+     ])
+  |> line(endAbsolute = [spindleTenonFlatBaseHalf, 0])
+  |> close()
+  |> extrude(length = spindleTenonDepth + 1.0)
+
+wedgeLeftCutter = startSketchOn(wedgeCutPlane)
+  |> startProfile(at = [-spindleTenonBaseHalf - 1.0, -0.5])
+  |> line(endAbsolute = [-spindleTenonFlatBaseHalf, -0.5])
+  |> line(endAbsolute = [-spindleTenonFlatBaseHalf, 0])
+  |> line(endAbsolute = [
+       -spindleTenonBaseHalf - 1.0,
+       spindleTenonCheekZ + 1.0
+     ])
+  |> close()
+  |> extrude(length = spindleTenonDepth + 1.0)
+
+spindleSolid = subtract(spindleFlatBase, tools = [wedgeRightCutter, wedgeLeftCutter])
+spindleSolid

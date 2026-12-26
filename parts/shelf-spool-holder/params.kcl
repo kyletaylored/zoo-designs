@@ -1,0 +1,263 @@
+// External Shelf Corner-Post Filament Spool Holder — Shared Parameters & Derived Math
+// Target printer: Bambu Lab X1C (PETG / ABS / ASA, 0.4 mm nozzle, 0.20 mm layer height, 100% support-free)
+// Target shelf post: 14.0 x 20.0 mm vertical steel post with 6.0 mm front-to-back through-hole,
+// next to a Left Wood Wall (~4-5 mm gap on -X) and welded cross-bars above/below.
+// Assembly (4 interlocking 3D-printed parts on 1 X1C build plate, zero hardware required):
+// - bracket.kcl     (1x): Post U-clamp + heavy-duty gusseted truss arm + vertical dovetail spindle hub (prints upside-down)
+// - back-plate.kcl  (1x): 45 deg sliding dovetail rear keeper plate closing all 4 sides of post (prints flat)
+// - spindle.kcl     (1x): Forward-facing 32 mm low-friction spool pole with collar, lip & dovetail tenon (prints flat)
+// - locking-pin.kcl (1x): 5.75 mm horizontal D-shaft double-shear locking pin with split-tine detent (prints flat)
+@settings(defaultLengthUnit = mm, kclVersion = 2.0)
+
+// =============================================================================
+// 1. Key Parameters — Target Steel Post & 4-Sided Clamp Sleeve (mm)
+// =============================================================================
+export postWidth = 14.0 // Steel vertical post width (Left-to-Right, X)
+export postDepth = 20.0 // Steel vertical post depth (Front-to-Back, Y)
+export postClearance = 0.25 // Per-side clearance around steel post (14.50 x 20.50 mm pocket)
+export postHoleDia = 6.0 // Existing front-to-back horizontal hole through post
+export pinHoleDia = 6.25 // Clearance pin hole diameter in bracket front wall & back plate
+
+
+export clampHeight = 64.0 // Total vertical clamp height (clears upper & lower shelf welds)
+export holeFromBottom = 28.0 // Distance from clamp bottom up to 6 mm pin hole center (36 mm above)
+
+
+export leftWallThickness = 4.0 // Slim left wall to slip between post and Left Wood Wall (~4-5 mm gap)
+export leftOuterChamfer = 0.7 // 45 deg outer vertical lead-in chamfer on slim left wall
+export frontWallThickness = 6.0 // Front clamp wall thickness
+export rightWallThickness = 8.0 // Right clamp wall thickness merging into horizontal truss arm
+export backWallThickness = 6.0 // Thickness of sliding dovetail back keeper plate
+
+
+// =============================================================================
+// 2. Key Parameters — Rear Back-Plate 45 deg Sliding Dovetail (mm)
+// =============================================================================
+export dovetailClearance = 0.18 // Per-side snug sliding dovetail clearance (Bambu Lab X1C tested)
+export backSlotNeckHalf = 6.0 // Half-width of rear dovetail opening mouth (12.0 mm mouth)
+export backSlotFlare = 3.25 // 45 deg dovetail flare per side -> 18.50 mm inner slot (leaves 2.0 mm left wall)
+export backSlotFrontLand = 1.5 // Straight inner flat land behind post pocket before 45 deg flare
+export backPlateEndChamfer = 0.6 // Top/bottom lead-in chamfer on back-plate ends
+
+
+// =============================================================================
+// 3. Key Parameters — Gusseted Horizontal Truss Arm & Right Spindle Hub (mm)
+// =============================================================================
+export armOffsetX = 108.0 // Spindle centerline offset right (+X) from post center (>19 mm spool-to-wall gap)
+export armDepthY = 26.0 // Front-to-back depth of truss arm & spindle hub (flush with clamp front face)
+export armTopBeamHeight = 12.0 // Vertical thickness of upper horizontal tension beam
+export trussChordHeight = 11.5 // Vertical thickness of lower diagonal compression strut
+export trussRootMargin = 6.75 // Solid web margin right of post clamp before Window 1
+export trussHubMargin = 6.8 // Solid web margin left of spindle hub after Window 2
+export trussCenterStrut = 8.0 // Width of central vertical king-post strut between the two truss windows
+
+
+export hubWidthX = 36.0 // Width of right spindle socket hub centered on X = armOffsetX
+export hubHeight = 48.0 // Vertical height of right spindle socket hub
+export hubOuterChamfer = 5.0 // 45 deg lower-right outer corner bevel on spindle hub
+
+
+// =============================================================================
+// 4. Key Parameters — Spindle Vertical 45 deg Dovetail & Gable Stop Seat (mm)
+// =============================================================================
+export spindleTenonNeckWidth = 15.0 // Tenon neck width at hub front face
+export spindleTenonBaseWidth = 26.0 // Wide dovetail back width (5.50 mm 45 deg flare per side)
+export spindleTenonNeckLand = 2.0 // Straight neck land depth before 45 deg dovetail flare
+export spindleTenonBackLand = 4.5 // Straight rear flat land behind 45 deg dovetail flare (12.0 mm total depth)
+export spindleSocketBackClearance = 0.25 // Axial back clearance inside hub so thrust collar seats flush
+export spindleTenonFlatBaseHalf = 5.0 // Flat bed-contact half-width (10.0 mm flat base) under V-wedge tenon
+export spindleSeatSettle = 0.15 // Vertical V-seat allowance so tenon top lands flush with bracket top
+
+
+// =============================================================================
+// 5. Key Parameters — Forward Low-Friction Spool Spindle (mm)
+// =============================================================================
+export spindleDia = 32.0 // Smooth 270 deg upper barrel diameter (45 deg tangent lower bed slopes)
+export spindleUsableLength = 78.0 // Smooth cylindrical spool-bearing barrel length (fits ~68 mm 1 kg spools)
+export collarDia = 42.0 // Rear thrust collar diameter (holds spool 8.0 mm forward of bracket & pin head)
+export collarThickness = 8.0 // Rear thrust collar axial thickness
+export spindleTenonTopInset = 2.0 // Recesses tenon top 2.0 mm below collar crown so tenon tongue embeds cleanly
+export lipRadius = 22.5 // Concentric retaining lip radius (45.0 mm OD = +6.5 mm radial lip, 44.7 deg bed tangent)
+export lipCrestLength = 2.5 // Crest land length at peak of retaining lip
+export lipNoseRadius = 16.5 // Tapered 45 deg front quick-load nose radius (33.0 mm OD, flat on Z = 0)
+
+
+// =============================================================================
+// 6. Key Parameters — 6 mm Double-Shear Front-to-Back Locking Pin (mm)
+// =============================================================================
+export pinShaftDia = 5.75 // Pin shaft diameter (0.25 mm clearance in 6.0 mm steel post hole)
+export pinShaftClearSpan = 33.0 // Straight shaft reach past 32.5 mm clamp + post + back-plate stack
+export pinBumpLength = 3.0 // Length of split-prong retention detent bump zone
+export pinBumpHeight = 0.305 // Radial retention bump height (6.36 mm X snap > 6.25 mm hole, <= 45 deg bed angle)
+export pinTipTaperLength = 3.5 // Tapered self-aligning lead-in nose length (39.5 mm total shaft)
+export pinTipRadius = 2.3 // Lead-in nose tip radius (4.60 mm OD << 6.0 mm post hole, flat on Z = 0)
+export pinHeadThickness = 3.8 // Low-profile finger-pull head thickness in Y (<= 4.0 mm)
+export pinHeadWidth = 9.6 // Compact finger-pull head width in X (>3 mm radial X clearance to 200 mm spool)
+export pinHeadHeight = 10.5 // Easy-grip vertical pull tab height above flat bed base
+export pinHeadChamfer = 1.6 // 45 deg top corner chamfers on finger-pull tab
+export pinSlotWidth = 1.2 // Compliant split-tine flex slot width at tip
+export pinSlotLength = 16.5 // Compliant split-tine flex slot length from tip
+
+
+// =============================================================================
+// 7. Derived Geometry Constants (do not edit directly)
+// =============================================================================
+export s45 = sqrt(2) / 2
+export holeToTop = clampHeight - holeFromBottom // 36.0 mm above hole center
+
+
+// Post pocket & outer clamp boundaries (Right-handed Installed Pose: +X Right, -Y Front, +Y Back, +Z Up)
+export pocketWidth = postWidth + 2 * postClearance // 14.50 mm
+export pocketDepth = postDepth + 2 * postClearance // 20.50 mm
+export pocketHalfWidth = pocketWidth / 2 // 7.25 mm
+export pocketHalfDepth = pocketDepth / 2 // 10.25 mm
+
+
+export clampLeftX = -pocketHalfWidth - leftWallThickness // -11.25 mm (slim wall next to Left Wood Wall)
+export clampRightX = pocketHalfWidth + rightWallThickness // +15.25 mm
+export clampFrontY = -pocketHalfDepth - frontWallThickness // -16.25 mm (-Y Front face toward viewer)
+export clampBackY = pocketHalfDepth + backWallThickness // +16.25 mm (+Y Back face into shelf)
+export clampTotalDepth = clampBackY - clampFrontY // 32.50 mm
+
+
+// Rear back-plate dovetail slot & cleared plate dimensions
+export backSlotWideHalf = backSlotNeckHalf + backSlotFlare // 9.25 mm
+export backSlotRearLand = backWallThickness - backSlotFrontLand - backSlotFlare // 1.25 mm
+
+
+export backPlateWideHalf = backSlotWideHalf - dovetailClearance // 9.07 mm
+export backPlateNeckHalf = backSlotNeckHalf - dovetailClearance // 5.82 mm
+export backPlateFrontLand = backSlotFrontLand - ((sqrt(2) - 1) * dovetailClearance) // Exact 0.18 mm perp bevel gap
+export backPlateFlareEndZ = backPlateFrontLand + backSlotFlare
+
+// Arm & hub boundaries
+export armBackY = clampFrontY + armDepthY // +9.75 mm (clears rear dovetail at +10.25 .. +16.25 mm)
+export hubHalfWidth = hubWidthX / 2 // 18.00 mm
+export hubLeftX = armOffsetX - hubHalfWidth // 90.00 mm
+export hubRightX = armOffsetX + hubHalfWidth // 126.00 mm
+
+
+// Truss window horizontal spans (2 equal 45 deg gabled windows between clamp & hub)
+export trussClearSpanX = hubLeftX - clampRightX // 74.75 mm
+export trussWin1LeftX = clampRightX + trussRootMargin // 22.00 mm
+export trussWin2RightX = hubLeftX - trussHubMargin // 83.20 mm
+export trussSingleWinWidth = (trussWin2RightX - trussWin1LeftX - trussCenterStrut) / 2 // 26.60 mm
+export trussWin1RightX = trussWin1LeftX + trussSingleWinWidth // 48.60 mm
+export trussWin2LeftX = trussWin1RightX + trussCenterStrut // 56.60 mm
+export trussWinHalfWidth = trussSingleWinWidth / 2 // 13.30 mm
+
+
+// Spindle cross-section heights & dovetail dimensions
+export spindleRadius = spindleDia / 2 // 16.00 mm
+export spindleCenterZ = spindleRadius // 16.00 mm above spindle print bed Z = 0
+export collarRadius = collarDia / 2 // 21.00 mm
+export collarTopZ = spindleCenterZ + collarRadius // 37.00 mm (collar crown height, flush with bracket top)
+export spindleTenonHeight = collarTopZ - spindleTenonTopInset // 35.00 mm (embeds strictly inside R = 21 collar)
+export lipTopZ = spindleCenterZ + lipRadius // 38.50 mm
+export lipBackRamp = lipRadius - spindleRadius // 6.50 mm (exact 45 deg rear cone)
+export lipFrontRamp = lipRadius - lipNoseRadius // 6.00 mm (exact 45 deg front nose cone)
+
+
+export spindleTenonNeckHalf = spindleTenonNeckWidth / 2 // 7.50 mm
+export spindleTenonBaseHalf = spindleTenonBaseWidth / 2 // 13.00 mm
+export spindleTenonFlare = spindleTenonBaseHalf - spindleTenonNeckHalf // 5.50 mm (exact 45 deg)
+export spindleTenonDepth = spindleTenonNeckLand + spindleTenonFlare + spindleTenonBackLand // 12.00 mm
+export spindleTenonCheekZ = spindleTenonBaseHalf - spindleTenonFlatBaseHalf // 8.00 mm V-wedge height
+
+
+// Spindle mortise socket in bracket.kcl (upside-down print Z_bracket = 0 .. hubHeight)
+export socketNeckHalf = spindleTenonNeckHalf + dovetailClearance // 7.68 mm
+export socketBaseHalf = spindleTenonBaseHalf + dovetailClearance // 13.18 mm
+export socketNeckLand = spindleTenonNeckLand - ((sqrt(2) - 1) * dovetailClearance) // Exact 0.18 mm perp bevel gap
+export socketFlareEndDepth = socketNeckLand + spindleTenonFlare
+export socketTotalDepth = spindleTenonDepth + spindleSocketBackClearance // 12.25 mm
+export socketApexZ = collarTopZ + spindleTenonFlatBaseHalf + spindleSeatSettle // 42.15 mm gable apex
+export socketWallStartZ = socketApexZ - socketBaseHalf // 28.97 mm straight wall before 45 deg gable
+
+
+// Spindle axial stations (Y_spindle = 0 at hub front face)
+export barrelStartY = collarThickness // 8.00 mm
+export barrelEndY = collarThickness + spindleUsableLength // 86.00 mm
+export lipCrestStartY = barrelEndY + lipBackRamp // 94.00 mm
+export lipCrestEndY = lipCrestStartY + lipCrestLength // 96.50 mm
+export spindleTipY = lipCrestEndY + lipFrontRamp // 104.50 mm
+export spindleTotalLength = spindleTenonDepth + spindleTipY // 116.50 mm
+
+
+// Pin horizontal D-shaft geometry (analytic revolved shaft sliced flat on Z = 0 with <= 45 deg overhangs)
+export pinRadius = pinShaftDia / 2 // 2.875 mm
+export pinCenterZ = 2.25 // 2.25 mm center height -> 38.5 deg overhang on shaft, 45.0 deg at bump, 12.0 deg at tip
+export pinShaftTotalLength = pinShaftClearSpan + pinBumpLength + pinTipTaperLength // 39.50 mm
+
+
+// =============================================================================
+// 8. Straight Forward (-Y) Variation Parameters & Derived Constants (mm)
+// Post orientation: Short 14.0 mm faces are Front (-Y) & Back (+Y); long 20.0 mm faces are Left (-X) & Right (+X).
+// 6.0 mm post through-hole runs Left-to-Right along X (26.50 mm clamped stack: 6.0 + 14.50 + 6.0 mm).
+// Slim 4.0 mm back wall sits on +Y (next to Back Wood Wall); side-plate-straight.kcl closes +X side;
+// shared spindle.kcl docks into the -Y front hub pointing straight forward (-Y).
+// =============================================================================
+export straightBackWallThickness = 4.0 // Slim +Y back wall to slip between post and Back Wood Wall (~4-5 mm gap)
+export straightLeftWallThickness = 6.0 // Solid -X left wall with 6.25 mm teardrop pin hole
+export straightSidePlateThickness = 6.0 // Thickness of +X sliding dovetail side keeper plate
+
+
+export sideSlotNeckHalf = 9.0 // Half-width of +X side dovetail mouth (18.00 mm mouth along Y)
+export sideSlotFlare = 3.25 // 45 deg dovetail flare per side -> 24.50 mm inner slot (leaves 2.00 mm back wall)
+export sideSlotFrontLand = 1.5 // Straight inner flat land adjacent to post pocket before 45 deg flare
+
+
+export straightFrontNeckY = 15.5 // Sleeve front Y extent before flaring out to 36.0 mm front hub
+export straightHubFaceOffsetY = 35.0 // -Y front dovetail hub face distance forward of post center (Y = -35.0 mm)
+export straightHubWidthX = 36.0 // Width of -Y front dovetail hub along X (centered at X = 0)
+export straightHubHeight = 47.0 // Vertical height of -Y front dovetail hub (leaves 4.85 mm solid below V-seat)
+export straightHubCornerChamfer = 1.5 // 45 deg vertical corner chamfers on -Y front hub outer edges
+export straightGussetStartOffsetY = 15.25 // Bottom front Y start of exact 45 deg diagonal under-gusset
+
+
+export pinStraightClearSpan = 27.0 // Straight shaft reach across 26.50 mm (-X wall + 14.50 post + +X side plate)
+export pinStraightSlotLength = 15.0 // Compliant split-tine flex slot length on shorter 33.50 mm straight pin
+
+
+// Derived Straight-Variation dimensions
+export straightClampLeftX = -pocketHalfWidth - straightLeftWallThickness // -13.25 mm
+export straightClampRightX = pocketHalfWidth + straightSidePlateThickness // +13.25 mm
+export straightClampBackY = pocketHalfDepth + straightBackWallThickness // +14.25 mm (+Y Back Wood Wall side)
+
+
+export sideSlotWideHalf = sideSlotNeckHalf + sideSlotFlare // 12.25 mm (leaves 2.00 mm on +14.25 mm slim back wall)
+export sidePlateWideHalf = sideSlotWideHalf - dovetailClearance // 12.07 mm (24.14 mm total plate width)
+export sidePlateNeckHalf = sideSlotNeckHalf - dovetailClearance // 8.82 mm (17.64 mm total neck width)
+export sidePlateFrontLand = sideSlotFrontLand - ((sqrt(2) - 1) * dovetailClearance) // Exact 0.18 mm perp bevel gap
+export sidePlateFlareEndZ = sidePlateFrontLand + sideSlotFlare
+
+export straightHubHalfWidthX = straightHubWidthX / 2 // 18.00 mm
+export straightFlareSpanX = straightHubHalfWidthX - straightClampRightX // 4.75 mm exact 45 deg XY flare per side
+export straightFlareEndY = straightFrontNeckY + straightFlareSpanX // 20.25 mm (socket back is at 22.75 mm)
+export straightGussetRise = clampHeight - straightHubHeight // 17.00 mm exact 45 deg diagonal under-gusset
+export straightGussetEndOffsetY = straightGussetStartOffsetY + straightGussetRise // 32.25 mm (2.75 mm flat hub land)
+export pinStraightTotalLength = pinStraightClearSpan + pinBumpLength + pinTipTaperLength // 33.50 mm
+
+
+// =============================================================================
+// 9. Small-Head Mini / Universal Spool Spindle Parameters (0.25 kg ~40 mm Bore Spools)
+// Keeps the 100% identical rear dovetail tenon & 42.0 mm rear thrust collar as spindle.kcl
+// so spindle-small.kcl drops directly into an already-printed bracket-straight (or bracket)
+// and stops ~40 mm-bore mini spools positively against the 42.0 mm rear thrust collar!
+// =============================================================================
+export smallSpindleDia = 27.0 // Smooth 270 deg upper barrel diameter (11.18 mm flat bed base on Z = 0)
+export smallLipRadius = 17.5 // 35.0 mm max head width x 31.0 mm height (clears ~40 mm bores; +4.0 mm lip)
+export smallLipNoseRadius = 14.0 // 28.0 mm OD front nose (extends 0.5 mm below Z = 0 for clean planar bed slice)
+export smallLipCrestLength = 2.5 // Crest land length at peak of 35.0 mm retaining lip
+
+
+// Derived Small-Head Spindle dimensions
+export smallSpindleRadius = smallSpindleDia / 2 // 13.50 mm
+export smallSpindleCenterZ = smallSpindleRadius // 13.50 mm above Z = 0 (39.5 deg lip overhang <= 45 deg)
+export smallLipTopZ = smallSpindleCenterZ + smallLipRadius // 31.00 mm
+export smallLipBackRamp = smallLipRadius - smallSpindleRadius // 4.00 mm (exact 45 deg rear cone)
+export smallLipFrontRamp = smallLipRadius - smallLipNoseRadius // 3.50 mm (exact 45 deg front nose cone)
+export smallLipCrestStartY = barrelEndY + smallLipBackRamp // 90.00 mm
+export smallLipCrestEndY = smallLipCrestStartY + smallLipCrestLength // 92.50 mm
+export smallSpindleTipY = smallLipCrestEndY + smallLipFrontRamp // 96.00 mm
+export smallSpindleTotalLength = spindleTenonDepth + smallSpindleTipY // 108.00 mm

@@ -1,0 +1,119 @@
+// External Shelf Spool Holder (Straight Forward -Y Variation) — +X Sliding Dovetail Side Keeper Plate (Print 1x)
+// Print orientation: Wide inner face (24.14 x 64.00 mm) lying flat on XY plane (Z = 0 .. 6.00 mm).
+// 100% support-free on Bambu Lab X1C:
+// - Closes the +X right side of the 20.50 mm deep (Y) steel post pocket into a rigid 4-sided box sleeve,
+// preserving a full 2.00 mm (5-perimeter) wall on the slim 4.0 mm +Y back wall.
+// - 45 deg dovetail flanks taper inward as Z rises (upward-facing chamfers -> 0 deg overhang).
+// - Vertical 6.25 mm bore aligns with the Left-to-Right (X) 6.0 mm post through-hole for double-shear locking.
+@settings(defaultLengthUnit = mm, kclVersion = 2.0)
+
+import * from "params.kcl"
+
+// =============================================================================
+// 1. Extruded 45 deg Dovetail Side Keeper Bar (24.14 mm wide x 64.00 mm long x 6.00 mm thick)
+// =============================================================================
+plateSketchPlane = {
+  origin = { x = 0, y = clampHeight, z = 0 },
+  xAxis = { x = 1, y = 0, z = 0 },
+  yAxis = { x = 0, y = 0, z = 1 }
+}
+
+dovetailBar = startSketchOn(plateSketchPlane)
+  |> startProfile(at = [-sidePlateWideHalf, 0])
+  |> line(endAbsolute = [sidePlateWideHalf, 0])
+  |> line(endAbsolute = [sidePlateWideHalf, sidePlateFrontLand])
+  |> line(endAbsolute = [sidePlateNeckHalf, sidePlateFlareEndZ])
+  |> line(endAbsolute = [
+       sidePlateNeckHalf,
+       straightSidePlateThickness
+     ])
+  |> line(endAbsolute = [
+       -sidePlateNeckHalf,
+       straightSidePlateThickness
+     ])
+  |> line(endAbsolute = [-sidePlateNeckHalf, sidePlateFlareEndZ])
+  |> line(endAbsolute = [-sidePlateWideHalf, sidePlateFrontLand])
+  |> close()
+  |> extrude(length = clampHeight)
+
+// =============================================================================
+// 2. Vertical 6.25 mm Double-Shear Locking Pin Hole (Centered at X = 0, Y = holeFromBottom)
+// =============================================================================
+holePlane = offsetPlane(XY, offset = -0.5)
+
+pinHoleCutter = startSketchOn(holePlane)
+  |> circle(center = [0, holeFromBottom], radius = pinHoleDia / 2)
+  |> extrude(length = straightSidePlateThickness + 1.0)
+
+plateWithHole = subtract(dovetailBar, tools = [pinHoleCutter])
+
+// =============================================================================
+// 3. 45 deg End Lead-In Corner Chamfers on Both Sliding Ends (Y = 0 and Y = clampHeight)
+// =============================================================================
+c = backPlateEndChamfer
+chamferPlane = offsetPlane(XY, offset = -0.4)
+
+botRightCorner = startSketchOn(chamferPlane)
+  |> startProfile(at = [sidePlateWideHalf - c, -0.5])
+  |> line(endAbsolute = [sidePlateWideHalf + 0.5, -0.5])
+  |> line(endAbsolute = [sidePlateWideHalf + 0.5, c])
+  |> line(endAbsolute = [sidePlateWideHalf, c])
+  |> line(endAbsolute = [sidePlateWideHalf - c, 0])
+  |> close()
+  |> extrude(length = straightSidePlateThickness + 0.8)
+
+botLeftCorner = startSketchOn(chamferPlane)
+  |> startProfile(at = [-sidePlateWideHalf - 0.5, -0.5])
+  |> line(endAbsolute = [-sidePlateWideHalf + c, -0.5])
+  |> line(endAbsolute = [-sidePlateWideHalf + c, 0])
+  |> line(endAbsolute = [-sidePlateWideHalf, c])
+  |> line(endAbsolute = [-sidePlateWideHalf - 0.5, c])
+  |> close()
+  |> extrude(length = straightSidePlateThickness + 0.8)
+
+topRightCorner = startSketchOn(chamferPlane)
+  |> startProfile(at = [sidePlateWideHalf, clampHeight - c])
+  |> line(endAbsolute = [
+       sidePlateWideHalf + 0.5,
+       clampHeight - c
+     ])
+  |> line(endAbsolute = [
+       sidePlateWideHalf + 0.5,
+       clampHeight + 0.5
+     ])
+  |> line(endAbsolute = [
+       sidePlateWideHalf - c,
+       clampHeight + 0.5
+     ])
+  |> line(endAbsolute = [sidePlateWideHalf - c, clampHeight])
+  |> close()
+  |> extrude(length = straightSidePlateThickness + 0.8)
+
+topLeftCorner = startSketchOn(chamferPlane)
+  |> startProfile(at = [
+       -sidePlateWideHalf - 0.5,
+       clampHeight - c
+     ])
+  |> line(endAbsolute = [-sidePlateWideHalf, clampHeight - c])
+  |> line(endAbsolute = [-sidePlateWideHalf + c, clampHeight])
+  |> line(endAbsolute = [
+       -sidePlateWideHalf + c,
+       clampHeight + 0.5
+     ])
+  |> line(endAbsolute = [
+       -sidePlateWideHalf - 0.5,
+       clampHeight + 0.5
+     ])
+  |> close()
+  |> extrude(length = straightSidePlateThickness + 0.8)
+
+sidePlateStraightSolid = subtract(
+  plateWithHole,
+  tools = [
+    botRightCorner,
+    botLeftCorner,
+    topRightCorner,
+    topLeftCorner
+  ],
+)
+sidePlateStraightSolid

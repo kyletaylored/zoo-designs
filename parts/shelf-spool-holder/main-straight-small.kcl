@@ -1,0 +1,52 @@
+// External Shelf Corner-Post Filament Spool Holder (Straight Forward + Small-Head Mini Spool Spindle)
+// Upright assembled 3D preview showing spindle-small.kcl (35.0 mm front lip + 27.0 mm barrel for ~40 mm
+// bore 0.25 kg mini spools) dropped directly into the standard bracket-straight.kcl dovetail socket!
+// Shares identical rear dovetail tenon + 42.0 mm thrust collar datum (Z = 0 .. 37.0 mm) with spindle.kcl.
+@settings(defaultLengthUnit = mm, kclVersion = 2.0)
+
+import * from "params.kcl"
+import "bracket-straight.kcl" as printableBracketStraight
+import "side-plate-straight.kcl" as printableSidePlateStraight
+import "spindle-small.kcl" as printableSpindleSmall
+import "locking-pin-straight.kcl" as printableLockingPinStraight
+
+// 1. Side-Entry Post Clamp + 45 deg Under-Gusseted -Y Front Dovetail Hub
+installedBracketStraight = printableBracketStraight
+  |> rotate(axis = [1, 0, 0], angle = 180deg, global = true)
+  |> translate(
+       x = 0,
+       y = 0,
+       z = holeToTop,
+       global = true,
+     )
+
+// 2. +X Right Sliding 45 deg Dovetail Side Keeper Plate
+installedSidePlateStraight = printableSidePlateStraight
+  |> rotate(axis = [1, 0, 0], angle = 90deg, global = true)
+  |> rotate(axis = [0, 0, 1], angle = 90deg, global = true)
+  |> translate(
+       x = pocketHalfWidth,
+       y = 0,
+       z = -holeFromBottom,
+       global = true,
+     )
+
+// 3. Drop-In Small-Head Mini Spool Spindle (pointing straight forward along -Y at X = 0, Y = -35.0 mm)
+installedSpindleSmall = printableSpindleSmall
+  |> rotate(axis = [0, 0, 1], angle = 180deg, global = true)
+  |> translate(
+       x = 0,
+       y = -straightHubFaceOffsetY,
+       z = holeToTop - collarTopZ,
+       global = true,
+     )
+
+// 4. Left-to-Right 6 mm Double-Shear Locking Pin
+installedLockingPinStraight = printableLockingPinStraight
+  |> rotate(axis = [0, 0, 1], angle = -90deg, global = true)
+  |> translate(
+       x = straightClampLeftX,
+       y = 0,
+       z = -pinCenterZ,
+       global = true,
+     )
