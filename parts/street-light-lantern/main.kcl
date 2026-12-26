@@ -1,0 +1,101 @@
+// Street-Light Lantern — Complete Assembled Preview
+// Open this file in Zoo Design Studio to inspect the assembled lantern.
+// Do not print it: print the individual part files (counts are in portfolio.json).
+// Each face is built facing -Y, each corner at (+X, -Y), then patterned 4x around Z.
+@settings(defaultLengthUnit = mm, kclVersion = 2.0)
+
+import * from "params.kcl"
+import "base.kcl" as basePart
+import "cap.kcl" as capPart
+import "side-panel.kcl" as panelPart
+import "diffuser-pane.kcl" as panePart
+import "corner-post.kcl" as postPart
+import "mid-bracket.kcl" as midPart
+import "end-bracket.kcl" as endPart
+
+// --- Vertical landmarks (mm) ---
+zBottom = baseTotalHeight // top of the base, bottom of the lower panels
+zWaist = zBottom + verticalHeight
+zTop = zWaist + verticalHeight // top of the upper panels, bottom of the cap
+
+halfNarrow = narrowWidth / 2
+halfWide = wideWidth / 2
+
+// Pane position on the panel: seated in the inner rabbet
+paneInset = frameRailWidth - rabbetWidth + diffuserClearance
+paneDepth = panelThickness - diffuserThickness
+
+// --- Base and roof cap ---
+plinth = basePart
+roof = capPart
+  |> translate(x = 0, y = 0, z = zTop, global = true)
+
+// --- Side panels (lower one stands on the base, upper one is flipped) ---
+upperPanelCopy = clone(panelPart)
+lowerPanel = panelPart
+  |> rotate(axis = [1, 0, 0], angle = 90deg - faceTiltAngle, global = true)
+  |> rotate(axis = [0, 0, 1], angle = 180deg, global = true)
+  |> translate(x = 0, y = -halfNarrow, z = zBottom, global = true)
+upperPanel = upperPanelCopy
+  |> rotate(axis = [1, 0, 0], angle = -90deg - faceTiltAngle, global = true)
+  |> translate(x = 0, y = -halfNarrow, z = zTop, global = true)
+
+// --- Diffuser panes (same placement as their panels) ---
+upperPaneCopy = clone(panePart)
+lowerPane = panePart
+  |> translate(x = 0, y = paneInset, z = paneDepth, global = true)
+  |> rotate(axis = [1, 0, 0], angle = 90deg - faceTiltAngle, global = true)
+  |> rotate(axis = [0, 0, 1], angle = 180deg, global = true)
+  |> translate(x = 0, y = -halfNarrow, z = zBottom, global = true)
+upperPane = upperPaneCopy
+  |> translate(x = 0, y = paneInset, z = paneDepth, global = true)
+  |> rotate(axis = [1, 0, 0], angle = -90deg - faceTiltAngle, global = true)
+  |> translate(x = 0, y = -halfNarrow, z = zTop, global = true)
+
+// --- Corner posts (the same part, turned upside down for the upper half) ---
+upperPostCopy = clone(postPart)
+lowerPost = postPart
+  |> rotate(axis = [0, 0, 1], angle = -135deg, global = true)
+  |> translate(x = halfNarrow, y = -halfNarrow, z = zBottom, global = true)
+upperPost = upperPostCopy
+  |> rotate(axis = [0, 1, 0], angle = 180deg, global = true)
+  |> rotate(axis = [0, 0, 1], angle = -135deg, global = true)
+  |> translate(x = halfNarrow, y = -halfNarrow, z = zTop, global = true)
+
+// --- Seam brackets ---
+waistBracket = midPart
+  |> rotate(axis = [1, 0, 0], angle = 90deg, global = true)
+  |> rotate(axis = [0, 0, 1], angle = -90deg, global = true)
+  |> translate(x = midBracketLength / 2, y = -halfWide, z = zWaist, global = true)
+
+topBracketCopy = clone(endPart)
+bottomBracket = endPart
+  |> rotate(axis = [1, 0, 0], angle = 90deg, global = true)
+  |> rotate(axis = [0, 0, 1], angle = -90deg, global = true)
+  |> translate(x = endBracketLength / 2, y = -halfNarrow, z = zBottom, global = true)
+topBracket = topBracketCopy
+  |> rotate(axis = [1, 0, 0], angle = -90deg, global = true)
+  |> rotate(axis = [0, 0, 1], angle = -90deg, global = true)
+  |> translate(x = -endBracketLength / 2, y = -halfNarrow, z = zTop, global = true)
+
+// --- Repeat one face / corner around all four sides ---
+fn aroundLantern(@solid) {
+  return patternCircular3d(
+    solid,
+    instances = 4,
+    axis = [0, 0, 1],
+    center = [0, 0, 0],
+    arcDegrees = 360,
+    rotateDuplicates = true,
+  )
+}
+
+lowerPanels = aroundLantern(lowerPanel)
+upperPanels = aroundLantern(upperPanel)
+lowerPanes = aroundLantern(lowerPane)
+upperPanes = aroundLantern(upperPane)
+lowerPosts = aroundLantern(lowerPost)
+upperPosts = aroundLantern(upperPost)
+waistBrackets = aroundLantern(waistBracket)
+bottomBrackets = aroundLantern(bottomBracket)
+topBrackets = aroundLantern(topBracket)

@@ -3,7 +3,8 @@
 // Extruded along +Z for crisp XY twin-dovetail tongue accuracy and zero supports.
 // Bridges the wide 105 mm middle waist where a lower side-panel (+14.93 deg tilt) meets an
 // upper side-panel (-14.93 deg tilt) across an exact 29.86 deg symmetric convex outer bend.
-// Length is trimmed to clear the left & right corner-post wings by 1.0 mm per side.
+// Length is trimmed to clear the left & right corner-post wings by 1.0 mm at its corners, plus the
+// post taper over the bracket half-height (about 3.4 mm per side at the seam).
 @settings(defaultLengthUnit = mm, kclVersion = 2.0)
 
 import * from "params.kcl"

@@ -42,7 +42,6 @@ export postShellThickness = 3.0 // Structural outer wall over dovetail tongues
 export postWingExtension = 2.5 // Wing overlap beyond dovetail groove outer neck
 export postWingEdgeThickness = 1.5 // Chamfered edge thickness at wing tip
 export postCornerChamfer = 1.6 // Decorative chamfer depth at outer corner apex
-export bottomStopThickness = 1.8 // Integral bottom stop cap thickness at Z = 0
 export cornerInnerClearance = 0.25 // Per-side internal clearance between adjacent panels
 
 
@@ -117,5 +116,9 @@ export cornerWingSpanPerp = cornerSetback + dovetailInsetFromEdge + dovetailNeck
 export cornerWingHorizontalSpan = cornerWingSpanPerp / cosSideTaper
 
 // Exact horizontal bracket lengths (trimmed to clear left & right corner-post wings)
-export midBracketLength = wideWidth - (2 * cornerWingHorizontalSpan) - (2 * horizBracketEndClearance)
+// The posts narrow above and below the waist, so the waist bracket is also
+// trimmed by the taper over its own half-height to keep its corners clear.
+midBracketHalfHeight = (dovetailInsetFromEdge + dovetailNeckWidth / 2 + horizBracketEdgeMargin) * cosFaceTilt + horizBracketEdgeThickness * sinFaceTilt
+midBracketTaper = midBracketHalfHeight * halfExpand / verticalHeight
+export midBracketLength = wideWidth - (2 * cornerWingHorizontalSpan) - (2 * horizBracketEndClearance) - (2 * midBracketTaper)
 export endBracketLength = narrowWidth - (2 * cornerWingHorizontalSpan) - (2 * horizBracketEndClearance)

@@ -17,8 +17,8 @@
     {
       "id": "diamond",
       "name": "Diamond",
-      "hero": "side-panel.kcl",
-      "description": "Print the diffuser panes in translucent PETG or PLA. Corner posts are tall and thin, so give them a 5 mm brim.",
+      "assembly": "main.kcl",
+      "description": "Print the diffuser panes in translucent PETG or PLA. Corner posts print leaning, exactly as exported (do not auto-orient), with a 5 mm brim.",
       "components": [
         { "file": "base.kcl", "name": "Stepped base", "count": 1 },
         { "file": "cap.kcl", "name": "Roof cap", "count": 1 },
