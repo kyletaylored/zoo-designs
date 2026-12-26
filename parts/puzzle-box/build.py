@@ -2,7 +2,7 @@
 """Twist-maze puzzle gift box, built in SolidCraft.
 
 A cup (Core) with a maze cut around its outside, and a sleeve (Sleeve) with one
-hidden pin inside its mouth. Twist and slide the sleeve until the pin finds the
+pin glued into a blind hole inside its mouth. Twist and slide the sleeve until the pin finds the
 way out.
 
     python parts/puzzle-box/build.py           # build, check, export
@@ -43,10 +43,15 @@ BLOCKS = ["##..##..##..", "##..##..##.."]
 ROOFTOPS = [row[6:] + row[:6] for row in reversed(PYRAMID)]  # hanging, half a tile round
 TILE = [SOLID, GROOVE, SOLID, *PYRAMID, SOLID, *BLOCKS, SOLID, *ROOFTOPS, SOLID, GROOVE, SOLID]
 TILES = 4
+DECOR_TURN = -48.75      # turns the pattern so raised stone, not a recess, backs the pin hole
 TOP_CHAMFER = 1.0
 ROOF_DROP = 1.5          # roofs start this far down, so the pin has as little play as with flat ones
 COLS, ROWS = 12, 8       # maze cells around and up: more is more annoying
-PIN_BASE_R, PIN_TIP_R, PIN_LEN, PIN_EMBED = 2.3, 0.6, 2.4, 0.5
+# The pin is its own print: a shank that sits in a blind hole, and a tapered nose.
+PIN_NOSE_R, PIN_TIP_R = 2.0, 0.6     # nose radius where it leaves the wall, and at the tip
+PIN_NOSE_LEN = 1.9
+PIN_SHANK_R, PIN_SHANK_LEN = 1.75, 1.8
+HOLE_R, HOLE_DEPTH = 1.8, 2.0        # 0.1 mm a side on the shank, 0.2 mm spare depth for glue
 CHAMFER = 0.6
 
 ROOT = Path(__file__).resolve().parent.parent.parent
@@ -61,6 +66,8 @@ SLEEVE_IR = CORE_R + P["clearance"]
 SLEEVE_OR = SLEEVE_IR + P["sleeve_wall"]
 CORE_TOP = P["cavity_floor"] + P["cavity_depth"]
 CEILING = CORE_TOP + 1
+# The pin's flat shoulder sits against the curved bore, so it seats a touch inside it.
+PIN_SEAT = math.sqrt(SLEEVE_IR ** 2 - PIN_NOSE_R ** 2) - 0.01
 STEP_DEG = 360 / COLS
 HALF_W_DEG = math.degrees(P["groove_w"] / 2 / CORE_R)
 
@@ -205,7 +212,7 @@ def decoration(body, z_from, z_to):
         if z1 <= z_from or z0 >= z_to:
             continue
         name = f"{body}Block{i}"
-        t = math.radians((c0 + c1) / 2 * deg)
+        t = math.radians((c0 + c1) / 2 * deg + DECOR_TURN)
         cmds += [
             C("sketch.create", name=name + "Sk",
               plane={"origin": [0, 0, 0], "x_dir": [math.cos(t), math.sin(t), 0], "y_dir": [0, 0, 1]}),
@@ -287,13 +294,20 @@ def build_commands(edges, path, decorate=True):
           base=[0, 0, "flange_h"], body_name="Sleeve", name="SleeveBody"),
         C("solid.cylinder", radius="sleeve_ir", height=CEILING - P["flange_h"] + 1,
           base=[0, 0, "flange_h - 1 mm"], operation="cut", targets=["Sleeve"], name="SleeveBore"),
-        C("solid.cone", radius=PIN_BASE_R, top_radius=PIN_TIP_R, height=PIN_LEN,
-          base=[SLEEVE_IR + PIN_EMBED, 0, "flange_h + pin_z"], axis=[-1, 0, 0],
-          operation="join", targets=["Sleeve"], name="Pin"),
+        C("solid.cylinder", radius=HOLE_R, height=HOLE_DEPTH + 0.5,
+          base=["sleeve_ir - 0.5 mm", 0, "flange_h + pin_z"], axis=[1, 0, 0],
+          operation="cut", targets=["Sleeve"], name="PinHole"),
+        C("solid.cylinder", radius=PIN_SHANK_R, height=PIN_SHANK_LEN,
+          base=[PIN_SEAT, 0, "flange_h + pin_z"], axis=[1, 0, 0],
+          operation="new", body_name="Pin", name="PinShank"),
+        C("solid.cone", radius=PIN_NOSE_R, top_radius=PIN_TIP_R, height=PIN_NOSE_LEN,
+          base=[PIN_SEAT, 0, "flange_h + pin_z"], axis=[-1, 0, 0],
+          operation="join", targets=["Pin"], name="PinNose"),
         C("solid.chamfer", edges=[[SLEEVE_OR, 0, CEILING + P["sleeve_wall"]]], distance=TOP_CHAMFER,
           body="Sleeve", name="TopChamfer"),
         C("browser.visibility", folder="sketches", visible=False),
         C("body.print_face", body="Core", point=[CORE_R - 1, 0, 0]),
+        C("body.print_face", body="Pin", point=[PIN_SEAT + PIN_SHANK_LEN, 0, row_z(0)]),
         C("body.print_face", body="Sleeve", point=[0, 0, CEILING + P["sleeve_wall"]]),
     ] + ([*decoration("Core", 0, P["flange_h"]),
           *decoration("Sleeve", P["flange_h"], CEILING + P["sleeve_wall"])] if decorate else [])
@@ -368,8 +382,8 @@ def walk_pin(design, edges, path):
     for c in range(COLS):
         (free if c == path[-1][0] else blocked)[f"exit{c}"] = (c * STEP_DEG, lip_z)
 
-    cmds = [C("solid.cone", radius=PIN_BASE_R, top_radius=PIN_TIP_R, height=PIN_LEN,
-              base=[SLEEVE_IR + PIN_EMBED, 0, row_z(0)], axis=[-1, 0, 0],
+    cmds = [C("solid.cone", radius=PIN_NOSE_R, top_radius=PIN_TIP_R, height=PIN_NOSE_LEN,
+              base=[PIN_SEAT, 0, row_z(0)], axis=[-1, 0, 0],
               operation="new", body_name="Probe")]
     for name, (angle, z) in {**free, **blocked}.items():
         cmds.append(C("solid.move", bodies=["Probe"], copy=True, body_name=name,
@@ -436,9 +450,10 @@ def main():
     report = {
         "seed": seed, "route_cells": len(path), "of_cells": COLS * ROWS,
         "core_closed": core["closed"], "sleeve_closed": volume_of(design, "Sleeve")["closed"],
+        "pin_closed": volume_of(design, "Pin")["closed"],
         "maze_volume_built": round(built, 2), "maze_volume_expected": round(expected, 2),
         "block_volume_built": round(blocks, 2), "block_volume_expected": round(blocks_expected, 2),
-        "core_vs_sleeve": {"count": fit["count"], "unchecked": len(fit.get("unchecked", []))},
+        "all_parts_overlaps": {"count": fit["count"], "unchecked": len(fit.get("unchecked", []))},
         "pin_walk": walk,
     }
     print(json.dumps(report, indent=1))
@@ -449,7 +464,7 @@ def main():
         sys.exit("CHECKS FAILED: nothing exported.")
 
     (HERE / "SOLUTION.txt").write_text(solution_text(seed, path), encoding="utf-8")
-    for body, stem in (("Core", "core"), ("Sleeve", "sleeve")):
+    for body, stem in (("Core", "core"), ("Sleeve", "sleeve"), ("Pin", "pin")):
         cli("exec", "--in", str(design), "file.export", json.dumps(
             {"path": str(OUT / f"{stem}.stl"), "bodies": [body], "lay_on_print_faces": True}))
     cli("exec", "--in", str(design), "file.export", json.dumps({"path": str(OUT / "puzzle-box.step")}))
