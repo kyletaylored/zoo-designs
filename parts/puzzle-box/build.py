@@ -45,13 +45,13 @@ TILE = [SOLID, GROOVE, SOLID, *PYRAMID, SOLID, *BLOCKS, SOLID, *ROOFTOPS, SOLID,
 TILES = 4
 DECOR_TURN = -48.75      # turns the pattern so raised stone, not a recess, backs the pin hole
 TOP_CHAMFER = 1.0
-ROOF_DROP = 1.5          # roofs start this far down, so the pin has as little play as with flat ones
-COLS, ROWS = 12, 8       # maze cells around and up: more is more annoying
-# The pin is its own print: a shank that sits in a blind hole, and a tapered nose.
-PIN_NOSE_R, PIN_TIP_R = 2.0, 0.6     # nose radius where it leaves the wall, and at the tip
-PIN_NOSE_LEN = 1.9
-PIN_SHANK_R, PIN_SHANK_LEN = 1.75, 1.8
-HOLE_R, HOLE_DEPTH = 1.8, 2.0        # 0.1 mm a side on the shank, 0.2 mm spare depth for glue
+ROOF_DROP = 0.4          # roofs start this far down, so the pin has as little play as with flat ones
+COLS, ROWS = 16, 8       # maze cells around and up: more is more annoying
+BRANCHY = 0.3            # 0 = long winding passages, 1 = many short side passages
+# The pin is its own print: a plain dowel glued into a blind hole in the sleeve.
+PIN_R = 2.0                          # 4 mm dowel in a 5 mm channel
+PIN_PROUD = 1.7                      # how far it stands out of the sleeve wall
+HOLE_R, HOLE_DEPTH = 2.1, 2.0        # 0.1 mm a side for glue
 CHAMFER = 0.6
 
 ROOT = Path(__file__).resolve().parent.parent.parent
@@ -66,8 +66,8 @@ SLEEVE_IR = CORE_R + P["clearance"]
 SLEEVE_OR = SLEEVE_IR + P["sleeve_wall"]
 CORE_TOP = P["cavity_floor"] + P["cavity_depth"]
 CEILING = CORE_TOP + 1
-# The pin's flat shoulder sits against the curved bore, so it seats a touch inside it.
-PIN_SEAT = math.sqrt(SLEEVE_IR ** 2 - PIN_NOSE_R ** 2) - 0.01
+PIN_IN = SLEEVE_IR + HOLE_DEPTH      # outer end of the pin, on the bottom of its hole
+PIN_LEN = PIN_PROUD + HOLE_DEPTH
 STEP_DEG = 360 / COLS
 HALF_W_DEG = math.degrees(P["groove_w"] / 2 / CORE_R)
 
@@ -88,21 +88,23 @@ def neighbours(cell):
 
 
 def carve(seed):
-    """Depth-first 'perfect' maze: exactly one route between any two cells."""
+    """A 'perfect' maze (exactly one route between any two cells), grown as a tree."""
     rng = random.Random(seed)
     start = (0, 0)
-    seen, stack, edges, parent = {start}, [start], set(), {start: None}
-    while stack:
-        here = stack[-1]
+    seen, active, edges, parent = {start}, [start], set(), {start: None}
+    while active:
+        # Mostly carry on from the newest cell; sometimes branch from an older one.
+        i = rng.randrange(len(active)) if rng.random() < BRANCHY else len(active) - 1
+        here = active[i]
         options = [n for n in neighbours(here) if n not in seen]
         if not options:
-            stack.pop()
+            active.pop(i)
             continue
         nxt = rng.choice(options)
         seen.add(nxt)
         parent[nxt] = here
         edges.add(frozenset((here, nxt)))
-        stack.append(nxt)
+        active.append(nxt)
 
     def route(cell):
         path = []
@@ -115,14 +117,31 @@ def carve(seed):
     return edges, best
 
 
+def wrong_turnings(edges, path):
+    """Size in cells of every side passage leading off the solution."""
+    sizes = []
+    for a in path:
+        for n in neighbours(a):
+            if frozenset((a, n)) in edges and n not in path:
+                seen, todo = {a, n}, [n]
+                while todo:
+                    x = todo.pop()
+                    for y in neighbours(x):
+                        if y not in seen and frozenset((x, y)) in edges:
+                            seen.add(y)
+                            todo.append(y)
+                sizes.append(len(seen) - 1)
+    return sizes
+
+
 def pick_seed():
     def score(seed):
         edges, path = carve(seed)
+        deep = sum(min(size, 12) for size in wrong_turnings(edges, path) if size >= 3)
         downhill = sum(b[1] < a[1] for a, b in zip(path, path[1:]))
-        forks = sum(sum(frozenset((a, n)) in edges for n in neighbours(a)) > 2 for a in path)
-        return len(path) + 2 * downhill + 3 * forks
+        return deep + len(path) / 2 + 2 * downhill
 
-    return max(range(2000), key=score)
+    return max(range(3000), key=score)
 
 
 def runs(edges):
@@ -297,17 +316,14 @@ def build_commands(edges, path, decorate=True):
         C("solid.cylinder", radius=HOLE_R, height=HOLE_DEPTH + 0.5,
           base=["sleeve_ir - 0.5 mm", 0, "flange_h + pin_z"], axis=[1, 0, 0],
           operation="cut", targets=["Sleeve"], name="PinHole"),
-        C("solid.cylinder", radius=PIN_SHANK_R, height=PIN_SHANK_LEN,
-          base=[PIN_SEAT, 0, "flange_h + pin_z"], axis=[1, 0, 0],
-          operation="new", body_name="Pin", name="PinShank"),
-        C("solid.cone", radius=PIN_NOSE_R, top_radius=PIN_TIP_R, height=PIN_NOSE_LEN,
-          base=[PIN_SEAT, 0, "flange_h + pin_z"], axis=[-1, 0, 0],
-          operation="join", targets=["Pin"], name="PinNose"),
+        C("solid.cylinder", radius=PIN_R, height=PIN_LEN,
+          base=[PIN_IN, 0, "flange_h + pin_z"], axis=[-1, 0, 0],
+          operation="new", body_name="Pin", name="Pin"),
         C("solid.chamfer", edges=[[SLEEVE_OR, 0, CEILING + P["sleeve_wall"]]], distance=TOP_CHAMFER,
           body="Sleeve", name="TopChamfer"),
         C("browser.visibility", folder="sketches", visible=False),
         C("body.print_face", body="Core", point=[CORE_R - 1, 0, 0]),
-        C("body.print_face", body="Pin", point=[PIN_SEAT + PIN_SHANK_LEN, 0, row_z(0)]),
+        C("body.print_face", body="Pin", point=[PIN_IN, 0, row_z(0)]),
         C("body.print_face", body="Sleeve", point=[0, 0, CEILING + P["sleeve_wall"]]),
     ] + ([*decoration("Core", 0, P["flange_h"]),
           *decoration("Sleeve", P["flange_h"], CEILING + P["sleeve_wall"])] if decorate else [])
@@ -382,9 +398,8 @@ def walk_pin(design, edges, path):
     for c in range(COLS):
         (free if c == path[-1][0] else blocked)[f"exit{c}"] = (c * STEP_DEG, lip_z)
 
-    cmds = [C("solid.cone", radius=PIN_NOSE_R, top_radius=PIN_TIP_R, height=PIN_NOSE_LEN,
-              base=[PIN_SEAT, 0, row_z(0)], axis=[-1, 0, 0],
-              operation="new", body_name="Probe")]
+    cmds = [C("solid.cylinder", radius=PIN_R, height=PIN_LEN, base=[PIN_IN, 0, row_z(0)],
+              axis=[-1, 0, 0], operation="new", body_name="Probe")]
     for name, (angle, z) in {**free, **blocked}.items():
         cmds.append(C("solid.move", bodies=["Probe"], copy=True, body_name=name,
                       origin=[0, 0, 0], axis=[0, 0, 1], angle=angle, translate=[0, 0, z - row_z(0)]))
@@ -418,7 +433,7 @@ def solution_text(seed, path):
     words.append(["PULL the sleeve off", 0])
     lines = [f"Puzzle box solution, maze seed {seed}. Keep this from the recipient.",
              "Hold the base, look down on the closed end of the sleeve, start fully closed.",
-             f"One turn step = {STEP_DEG:g} deg (one hour on a clock face); one pull step = {P['row_pitch']} mm.",
+             f"One turn step = {STEP_DEG:g} deg ({360 // STEP_DEG:g} steps to a full turn); one pull step = {P['row_pitch']} mm.",
              "To close: run the list backwards with every move reversed.", ""]
     for i, (move, n) in enumerate(words, 1):
         lines.append(f"{i:2}. {move}" + (f" x{n}" if n else ""))
@@ -449,6 +464,7 @@ def main():
     plain.unlink()
     report = {
         "seed": seed, "route_cells": len(path), "of_cells": COLS * ROWS,
+        "wrong_turnings": sorted(wrong_turnings(edges, path), reverse=True),
         "core_closed": core["closed"], "sleeve_closed": volume_of(design, "Sleeve")["closed"],
         "pin_closed": volume_of(design, "Pin")["closed"],
         "maze_volume_built": round(built, 2), "maze_volume_expected": round(expected, 2),
