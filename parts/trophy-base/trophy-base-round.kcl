@@ -1,0 +1,143 @@
+// Trophy Base (Round Flat-Front Variant) — Printable Hollow Component (Print 1x)
+// Print orientation: Upside-down on XY plane (Z = 0 is the 104.0 x 80.0 mm D-shaped flat top deck;
+// Z = baseHeight is the wide 131.28 x 107.28 mm D-shaped open bottom rim).
+// Why upside-down:
+// - Full D-shaped flat top deck sits directly on the build plate (rock-solid adhesion, zero bridging).
+// - Conical wall and flat front face both flare outward at 12 deg from vertical (78 deg from bed) -> 100% support-free.
+// - Analytic revolved B-rep cone minus tilted planar half-space guarantees a 100% planar front face.
+// - Pure 4-perimeter thin-wall shell (1.6 mm minimum wall everywhere, including behind the 1.0 mm placard recess).
+@settings(defaultLengthUnit = mm, kclVersion = 2.0)
+
+import * from "params.kcl"
+
+// =============================================================================
+// 1. Side-Extrusion YZ Clip Plane (u = global Y, v = global Z, normal = +X)
+// =============================================================================
+yzClipPlane = {
+  origin = { x = -roundClipHalfSpan, y = 0, z = 0 },
+  xAxis = { x = 0, y = 1, z = 0 },
+  yAxis = { x = 0, y = 0, z = 1 }
+}
+
+// =============================================================================
+// 2. Outer Conical Frustum (Single Analytic Revolve with 45 deg Chamfer at Z = 0)
+// =============================================================================
+rOuterAtChamfer = roundTopRadius + bottomChamfer * tan(tiltAngle)
+rOuterAtBed = rOuterAtChamfer - bottomChamfer
+
+outerConeProfile = startSketchOn(XZ)
+  |> startProfile(at = [0, 0])
+  |> line(endAbsolute = [rOuterAtBed, 0])
+  |> line(endAbsolute = [rOuterAtChamfer, bottomChamfer])
+  |> line(endAbsolute = [roundBottomRadius, baseHeight])
+  |> line(endAbsolute = [0, baseHeight])
+  |> close()
+
+outerCone = revolve(outerConeProfile, angle = 360deg, axis = Y)
+
+// =============================================================================
+// 3. Analytic Flat 12 deg Front Face (-Y Half-Space Cut + 45 deg Bed-Contact Chamfer)
+// Slices the front of the cone into an exact tilted plane with a matching 0.6 mm chamfer at Z = 0.
+// =============================================================================
+yFrontAtChamfer = -(roundFrontFlatOffsetTop + bottomChamfer * tan(tiltAngle))
+yFrontAtBed = yFrontAtChamfer + bottomChamfer
+yFrontBelowBed = yFrontAtBed + 1.0
+yFrontAtTopOver = -(roundFrontFlatOffsetTop + (baseHeight + cavityOvercut) * tan(tiltAngle))
+yFrontOuterBound = -roundBottomRadius - 5.0
+
+frontFlatAndChamferCutter = startSketchOn(yzClipPlane)
+  |> startProfile(at = [yFrontOuterBound, -1.0])
+  |> line(endAbsolute = [yFrontBelowBed, -1.0])
+  |> line(endAbsolute = [yFrontAtChamfer, bottomChamfer])
+  |> line(endAbsolute = [
+       yFrontAtTopOver,
+       baseHeight + cavityOvercut
+     ])
+  |> line(endAbsolute = [
+       yFrontOuterBound,
+       baseHeight + cavityOvercut
+     ])
+  |> close()
+  |> extrude(length = 2 * roundClipHalfSpan)
+
+outerDFrustum = subtract(outerCone, tools = [frontFlatAndChamferCutter])
+
+// =============================================================================
+// 4. Open-Bottom D-Shaped Hollow Interior Cavity (Starts at Z = topThickness = 1.6 mm)
+// Conical inner wall is inset by wallThickness / cos(tiltAngle) (1.636 mm horiz = 1.60 mm perp).
+// Flat front inner wall is inset by (wallThickness + placardPocketDepth) / cos(tiltAngle) (2.658 mm horiz)
+// so a full 1.60 mm (4-perimeter) wall remains behind the 1.00 mm deep placard pocket floor.
+// =============================================================================
+rInnerAtDeck = roundTopRadius + topThickness * tan(tiltAngle) - sideWallHoriz
+rInnerAtOvercut = roundTopRadius + (baseHeight + cavityOvercut) * tan(tiltAngle) - sideWallHoriz
+
+innerConeProfile = startSketchOn(XZ)
+  |> startProfile(at = [0, topThickness])
+  |> line(endAbsolute = [rInnerAtDeck, topThickness])
+  |> line(endAbsolute = [
+       rInnerAtOvercut,
+       baseHeight + cavityOvercut
+     ])
+  |> line(endAbsolute = [0, baseHeight + cavityOvercut])
+  |> close()
+
+innerConeCutter = revolve(innerConeProfile, angle = 360deg, axis = Y)
+
+zInnerClipMin = topThickness - 0.5
+zInnerClipMax = baseHeight + cavityOvercut + 0.5
+yInnerFrontMin = -(roundFrontFlatOffsetTop + zInnerClipMin * tan(tiltAngle)) + frontWallHoriz
+yInnerFrontMax = -(roundFrontFlatOffsetTop + zInnerClipMax * tan(tiltAngle)) + frontWallHoriz
+
+innerFrontClipBlock = startSketchOn(yzClipPlane)
+  |> startProfile(at = [yFrontOuterBound, zInnerClipMin])
+  |> line(endAbsolute = [yInnerFrontMin, zInnerClipMin])
+  |> line(endAbsolute = [yInnerFrontMax, zInnerClipMax])
+  |> line(endAbsolute = [yFrontOuterBound, zInnerClipMax])
+  |> close()
+  |> extrude(length = 2 * roundClipHalfSpan)
+
+dShapedCavityCutter = subtract(innerConeCutter, tools = [innerFrontClipBlock])
+
+hollowRoundShell = subtract(outerDFrustum, tools = [dShapedCavityCutter])
+
+// =============================================================================
+// 5. Recessed Front Placard Pocket + 45 deg Beveled Frame on Tilted -Y Flat Face
+// Identical 77.0 x 51.6 mm floor (1.0 mm perp depth) and 79.0 x 53.6 mm 45 deg beveled opening
+// as the square variant, so placard.kcl fits both bases interchangeably.
+// =============================================================================
+fn roundFrontFaceOffsetPlane(normalOffset) {
+  return {
+    origin = {
+      x = 0,
+      y = -roundFrontFlatOffsetTop - (normalOffset * cos(tiltAngle)),
+      z = -normalOffset * sin(tiltAngle)
+    },
+    xAxis = { x = 1, y = 0, z = 0 },
+    yAxis = {
+      x = 0,
+      y = -sin(tiltAngle),
+      z = cos(tiltAngle)
+    }
+  }
+}
+
+fn roundPlacardRectOnFront(normalOffset, expand) {
+  hx = pocketFloorWidth / 2 + expand
+  sMin = pocketSlantMin - expand
+  sMax = pocketSlantMax + expand
+  p = roundFrontFaceOffsetPlane(normalOffset = normalOffset)
+  return startSketchOn(p)
+    |> startProfile(at = [-hx, sMin])
+    |> line(endAbsolute = [hx, sMin])
+    |> line(endAbsolute = [hx, sMax])
+    |> line(endAbsolute = [-hx, sMax])
+    |> close()
+}
+
+roundPlacardPocketCutter = loft([
+  roundPlacardRectOnFront(normalOffset = -placardPocketDepth, expand = 0),
+  roundPlacardRectOnFront(normalOffset = pocketOvercut, expand = pocketOvercutExpand)
+])
+
+trophyBaseRoundPrintable = subtract(hollowRoundShell, tools = [roundPlacardPocketCutter])
+trophyBaseRoundPrintable

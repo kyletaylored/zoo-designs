@@ -1,0 +1,21 @@
+// Trophy Base (Round Flat-Front Variant) — Upright Display Preview (Cloud Entrypoint)
+// Open this file in Zoo Design Studio to inspect the round flat-front trophy base in its upright display pose:
+// - Wide D-shaped conical bottom rim (131.28 mm dia x 107.28 mm deep) sits flat on XY plane (Z = 0).
+// - Flat D-shaped top deck (104.0 mm dia x 80.0 mm deep) sits at Z = baseHeight (64.17 mm).
+// - Recessed 3" x 2" (76.2 x 50.8 mm + 0.4 mm/side clearance) placard frame faces -Y on the flat 12 deg front face.
+// To print: export trophy-base-round.kcl (upside-down on Z = 0) and placard.kcl (flat on Z = 0).
+@settings(defaultLengthUnit = mm, kclVersion = 2.0)
+
+import * from "params.kcl"
+import "trophy-base-round.kcl" as printableRoundBase
+
+trophyBaseRoundDisplay = printableRoundBase
+  |> rotate(axis = [0, 1, 0], angle = 180deg, global = true)
+  |> translate(
+       x = 0,
+       y = 0,
+       z = baseHeight,
+       global = true,
+     )
+
+trophyBaseRoundDisplay

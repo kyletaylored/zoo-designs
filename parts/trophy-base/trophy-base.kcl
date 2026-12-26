@@ -1,0 +1,108 @@
+// Trophy Base — Printable Hollow Component (Print 1x)
+// Print orientation: Upside-down on XY plane (Z = 0 is the 82.55 x 82.55 mm flat top deck;
+// Z = baseHeight is the wide open bottom rim).
+// Why upside-down:
+// - Full 3.25" x 3.25" flat deck sits directly on the build plate (rock-solid adhesion, zero bridging).
+// - All 4 walls flare outward at 12 deg from vertical (78 deg from bed) -> 100% support-free.
+// - Pure 4-perimeter thin-wall shell (1.6 mm walls, 0% sparse infill needed, minimum filament & print time).
+@settings(defaultLengthUnit = mm, kclVersion = 2.0)
+
+import * from "params.kcl"
+
+// =============================================================================
+// 1. Helper: Outer Pyramid Cross-Section at Print Height Z
+// =============================================================================
+fn outerRectOnZ(z, inset) {
+  hx = topHalfWidth + z * tan(tiltAngle) - inset
+  hy = topHalfDepth + z * tan(tiltAngle) - inset
+  p = offsetPlane(XY, offset = z)
+  return startSketchOn(p)
+    |> startProfile(at = [-hx, -hy])
+    |> line(endAbsolute = [hx, -hy])
+    |> line(endAbsolute = [hx, hy])
+    |> line(endAbsolute = [-hx, hy])
+    |> close()
+}
+
+// =============================================================================
+// 2. Outer Truncated Pyramid Body (with 45 deg Build-Plate Contact Chamfer at Z = 0)
+// =============================================================================
+bedContactBevel = loft([
+  outerRectOnZ(z = 0, inset = bottomChamfer),
+  outerRectOnZ(z = bottomChamfer, inset = 0)
+])
+
+mainPyramidFrustum = loft([
+  outerRectOnZ(z = bottomChamfer, inset = 0),
+  outerRectOnZ(z = baseHeight, inset = 0)
+])
+
+outerPyramid = union([bedContactBevel, mainPyramidFrustum])
+
+// =============================================================================
+// 3. Open-Bottom Hollow Interior Cavity (Starts at Z = topThickness = 1.6 mm)
+// Front (-Y) interior wall is offset inward by (wallThickness + placardPocketDepth) / cos(tiltAngle)
+// so a full 1.6 mm (4-perimeter) wall remains behind the 1.0 mm deep placard pocket floor.
+// =============================================================================
+fn innerCavityRectOnZ(z) {
+  xMax = topHalfWidth + z * tan(tiltAngle) - sideWallHoriz
+  xMin = -xMax
+  yMax = topHalfDepth + z * tan(tiltAngle) - sideWallHoriz
+  yMin = -(topHalfDepth + z * tan(tiltAngle)) + frontWallHoriz
+  p = offsetPlane(XY, offset = z)
+  return startSketchOn(p)
+    |> startProfile(at = [xMin, yMin])
+    |> line(endAbsolute = [xMax, yMin])
+    |> line(endAbsolute = [xMax, yMax])
+    |> line(endAbsolute = [xMin, yMax])
+    |> close()
+}
+
+hollowCavityCutter = loft([
+  innerCavityRectOnZ(z = topThickness),
+  innerCavityRectOnZ(z = baseHeight + cavityOvercut)
+])
+
+hollowShell = subtract(outerPyramid, tools = [hollowCavityCutter])
+
+// =============================================================================
+// 4. Recessed Front Placard Pocket + 45 deg Beveled Frame on Tilted -Y Face
+// Plane xAxis = +X, yAxis = slant vector along front face from top edge (s = 0) to bottom rim (s = 65.6 mm).
+// Right-hand plane normal (xAxis x yAxis) = [0, -cos(tiltAngle), -sin(tiltAngle)] (outward front normal).
+// =============================================================================
+fn frontFaceOffsetPlane(normalOffset) {
+  return {
+    origin = {
+      x = 0,
+      y = -topHalfDepth - (normalOffset * cos(tiltAngle)),
+      z = -normalOffset * sin(tiltAngle)
+    },
+    xAxis = { x = 1, y = 0, z = 0 },
+    yAxis = {
+      x = 0,
+      y = -sin(tiltAngle),
+      z = cos(tiltAngle)
+    }
+  }
+}
+
+fn placardRectOnFront(normalOffset, expand) {
+  hx = pocketFloorWidth / 2 + expand
+  sMin = pocketSlantMin - expand
+  sMax = pocketSlantMax + expand
+  p = frontFaceOffsetPlane(normalOffset = normalOffset)
+  return startSketchOn(p)
+    |> startProfile(at = [-hx, sMin])
+    |> line(endAbsolute = [hx, sMin])
+    |> line(endAbsolute = [hx, sMax])
+    |> line(endAbsolute = [-hx, sMax])
+    |> close()
+}
+
+placardPocketCutter = loft([
+  placardRectOnFront(normalOffset = -placardPocketDepth, expand = 0),
+  placardRectOnFront(normalOffset = pocketOvercut, expand = pocketOvercutExpand)
+])
+
+trophyBasePrintable = subtract(hollowShell, tools = [placardPocketCutter])
+trophyBasePrintable

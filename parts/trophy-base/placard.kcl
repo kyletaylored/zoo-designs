@@ -1,0 +1,89 @@
+// Trophy Base — Parametric 3" x 2" (76.2 x 50.8 mm) Placard Blank Template (Print 1x)
+// Fits both the Round Flat-Front Trophy Base (trophy-base-round.kcl) and Square Trophy Base (trophy-base.kcl).
+// Print orientation: Flat on XY plane (Z = 0). 100% support-free on Bambu Lab X1C (0.20 mm layer height).
+//
+// HOW TO ADD CUSTOM TEXT & DUAL-COLOR ACCENT (Bambu Studio Workflow):
+// Note: KCL 2.0 does not include a built-in font/glyph text primitive, so custom trophy lettering
+// is best added directly in Bambu Studio (or via an extruded SVG import):
+// 1. Open `exports/trophy-base/placard-template.3mf` (or import `placard.stl`) in Bambu Studio.
+// 2. Select the placard and click the **Text Shape (`T`)** tool in the top toolbar:
+// - Set **Thickness** = `0.60 mm` (matches `placardRimHeight = 0.60 mm` = 3 layers at 0.20 mm)
+// - Set **Embedded depth** = `0.20 mm` and click on the flat `Z = 1.20 mm` inner canvas (`73.0 x 47.6 mm`).
+// 3. Slice at `0.20 mm` layer height (9 layers total, `Z = 0.00..1.80 mm`):
+// - Layers 1..6 (`Z = 0.20..1.20 mm`): Solid backing plate (e.g., Matte Black PLA).
+// - Right-click the vertical layer slider at **Layer 7 (`Z = 1.40 mm`)** -> **Change Filament** (e.g., Silk Gold PLA).
+// - A single AMS color swap prints BOTH the raised perimeter border rim AND your custom text in gold!
+// 4. Attach the finished placard into the base's 77.0 x 51.6 mm pocket with thin double-sided tape or glue.
+// (Set `enablePlacardRim = false` in `params.kcl` if you prefer a plain 1.20 mm borderless plate.)
+@settings(defaultLengthUnit = mm, kclVersion = 2.0)
+
+import * from "params.kcl"
+
+plateExtrudeHeight = if enablePlacardRim {
+  placardTotalThickness
+} else {
+  placardBaseThickness
+}
+
+outerPlateBlock = startSketchOn(XY)
+  |> startProfile(at = [-placardHalfWidth, -placardHalfHeight])
+  |> line(endAbsolute = [placardHalfWidth, -placardHalfHeight], tag = $pBot)
+  |> line(endAbsolute = [placardHalfWidth, placardHalfHeight], tag = $pRight)
+  |> line(endAbsolute = [-placardHalfWidth, placardHalfHeight], tag = $pTop)
+  |> close(tag = $pLeft)
+  |> extrude(length = plateExtrudeHeight)
+  |> fillet(
+       radius = placardCornerRadius,
+       edges = [
+         { sideFaces = [pBot, pRight] },
+         { sideFaces = [pRight, pTop] },
+         { sideFaces = [pTop, pLeft] },
+         { sideFaces = [pLeft, pBot] }
+       ],
+     )
+
+placardSolid = if enablePlacardRim {
+  canvasPlane = offsetPlane(XY, offset = placardBaseThickness)
+  innerCanvasRecess = startSketchOn(canvasPlane)
+    |> startProfile(at = [
+         -placardCanvasHalfWidth,
+         -placardCanvasHalfHeight
+       ])
+    |> line(
+         endAbsolute = [
+           placardCanvasHalfWidth,
+           -placardCanvasHalfHeight
+         ],
+         tag = $cBot,
+       )
+    |> line(
+         endAbsolute = [
+           placardCanvasHalfWidth,
+           placardCanvasHalfHeight
+         ],
+         tag = $cRight,
+       )
+    |> line(
+         endAbsolute = [
+           -placardCanvasHalfWidth,
+           placardCanvasHalfHeight
+         ],
+         tag = $cTop,
+       )
+    |> close(tag = $cLeft)
+    |> extrude(length = placardRimHeight + 0.5)
+    |> fillet(
+         radius = placardInnerCornerRadius,
+         edges = [
+           { sideFaces = [cBot, cRight] },
+           { sideFaces = [cRight, cTop] },
+           { sideFaces = [cTop, cLeft] },
+           { sideFaces = [cLeft, cBot] }
+         ],
+       )
+  subtract(outerPlateBlock, tools = [innerCanvasRecess])
+} else {
+  outerPlateBlock
+}
+
+placardSolid

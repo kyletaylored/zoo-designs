@@ -1,0 +1,21 @@
+// Trophy Base (Square Tapered Variant) — Upright Display Preview
+// Open this file in Zoo Design Studio to inspect the square trophy base in its upright display pose:
+// - Wide bottom rim (109.83 x 109.83 mm) sits flat on XY plane (Z = 0) to resist tipping.
+// - Plain flat 3.25" x 3.25" (82.55 x 82.55 mm) top deck sits at Z = baseHeight (64.17 mm).
+// - Recessed 3" x 2" (76.2 x 50.8 mm + 0.4 mm/side clearance) placard frame faces -Y, tilted 12 deg upward.
+// To print: export trophy-base.kcl (modeled upside-down on Z = 0 for 100% support-free printing).
+@settings(defaultLengthUnit = mm, kclVersion = 2.0)
+
+import * from "params.kcl"
+import "trophy-base.kcl" as printableSquareBase
+
+trophyBaseSquareDisplay = printableSquareBase
+  |> rotate(axis = [0, 1, 0], angle = 180deg, global = true)
+  |> translate(
+       x = 0,
+       y = 0,
+       z = baseHeight,
+       global = true,
+     )
+
+trophyBaseSquareDisplay

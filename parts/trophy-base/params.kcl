@@ -1,0 +1,115 @@
+// Trophy Base — Shared Parameters & Derived Geometry Math
+// Target printer: Bambu Lab X1C (0.4 mm nozzle, 0.20 mm layer height, 256 x 256 x 256 mm)
+// Variants included in this project:
+// - Round Flat-Front Trophy Base: trophy-base-round.kcl (printable) / main.kcl (upright preview)
+// - Square Tapered Trophy Base:   trophy-base.kcl (printable)       / main-square.kcl (upright preview)
+// - 3" x 2" Placard Template:     placard.kcl (fits both round and square bases identically)
+@settings(defaultLengthUnit = mm, kclVersion = 2.0)
+
+// =============================================================================
+// 1. Square Pedestal Envelope & Shared Wall Tilt Parameters (user-tunable)
+// =============================================================================
+export topWidth = 82.55 // 3.25" square flat top width (X) for square variant
+export topDepth = 82.55 // 3.25" square flat top depth (Y) for square variant
+export tiltAngle = 12deg // Wall taper angle from vertical (~10deg..15deg) for placard readability & stability
+export bottomChamfer = 0.6 // 45 deg chamfer on Z = 0 build-plate contact edge (eliminates elephant's foot)
+
+
+// =============================================================================
+// 2. Round Flat-Front Pedestal Envelope Parameters (user-tunable, mm)
+// Conical frustum with a flat 12 deg tilted -Y front face sized for the 3" x 2" placard frame
+// =============================================================================
+export roundTopDiameter = 104.0 // 4.094" top circle diameter (gives 87.64 mm top chord & 5.0 mm min bevel side margin)
+export roundFrontFlatOffsetTop = 28.0 // Centerline-to-front-flat distance at top deck (104.0 x 80.0 mm D-shaped top pad)
+
+
+// =============================================================================
+// 3. Front Placard Recessed Frame Parameters (user-tunable, mm — shared by both bases)
+// Measured along & perpendicular to the tilted -Y front face (NOT vertical Z projection)
+// =============================================================================
+export placardWidth = 76.2 // Nominal 3.00" placard width
+export placardHeight = 50.8 // Nominal 2.00" placard height
+export placardClearance = 0.4 // Per-side slip-in clearance (0.8 mm total -> 77.0 x 51.6 mm pocket floor)
+export placardPocketDepth = 1.0 // Perpendicular recess depth into the tilted front face
+export placardBevelWidth = 1.0 // Bevel frame border width (= placardPocketDepth for exact 45 deg chamfer)
+export placardBorderMargin = 7.0 // Slant margin along front face above and below the pocket floor
+export pocketOvercut = 0.5 // Non-coplanar outward overcut margin past the front face for clean boolean cut
+
+
+// =============================================================================
+// 4. Parametric 3" x 2" Placard Template Parameters (user-tunable, mm)
+// Sized to drop into the 77.0 x 51.6 mm pocket on either base; ready for custom Bambu Studio text
+// =============================================================================
+export placardBaseThickness = 1.2 // 6 solid layers at 0.20 mm (sits 0.2 mm proud of the 1.0 mm pocket floor)
+export enablePlacardRim = true // Toggle raised perimeter border rim for single-swap dual-color AMS printing
+export placardRimWidth = 1.6 // 4 nozzle widths (0.4 mm nozzle) around perimeter
+export placardRimHeight = 0.6 // 3 layers at 0.20 mm (Z = 1.20..1.80 mm; swap filament color at Layer 7 / Z = 1.40 mm)
+export placardCornerRadius = 1.5 // Outer corner rounding radius (clears pocket corners smoothly)
+export placardInnerCornerRadius = 0.5 // Inner corner rounding radius of raised border rim
+
+
+// =============================================================================
+// 5. Filament-Saving Hollow Shell Parameters (user-tunable, mm — shared by both bases)
+// Tuned for 0.4 mm nozzle (4 perimeters = 1.6 mm) and 0.20 mm layer height (8 layers = 1.6 mm)
+// =============================================================================
+export wallThickness = 1.6 // Minimum perpendicular wall thickness everywhere (4 perimeters, 0% sparse infill)
+export topThickness = 1.6 // Solid top mounting deck thickness (8 layers at 0.20 mm, sits flat on bed)
+export cavityOvercut = 1.0 // Non-coplanar extension past open bottom rim for clean boolean cut
+
+
+// =============================================================================
+// 6. Derived Geometry Math (do not edit directly)
+// =============================================================================
+// Pocket floor & outer beveled frame dimensions on the tilted front face
+export pocketFloorWidth = placardWidth + 2 * placardClearance // 77.0 mm
+export pocketFloorHeight = placardHeight + 2 * placardClearance // 51.6 mm
+export pocketOuterWidth = pocketFloorWidth + 2 * placardBevelWidth // 79.0 mm
+export pocketOuterHeight = pocketFloorHeight + 2 * placardBevelWidth // 53.6 mm
+
+
+// Slant height, vertical height, and horizontal flare
+export frontSlantHeight = pocketFloorHeight + 2 * placardBorderMargin // 65.6 mm along tilted face
+export baseHeight = frontSlantHeight * cos(tiltAngle) // ~64.17 mm vertical height
+export sideFlare = frontSlantHeight * sin(tiltAngle) // ~13.64 mm horizontal flare per side
+
+
+// Square pedestal derived dimensions
+export bottomWidth = topWidth + 2 * sideFlare // ~109.83 mm bottom footprint width (X)
+export bottomDepth = topDepth + 2 * sideFlare // ~109.83 mm bottom footprint depth (Y)
+export topHalfWidth = topWidth / 2
+export topHalfDepth = topDepth / 2
+export bottomHalfWidth = bottomWidth / 2
+export bottomHalfDepth = bottomDepth / 2
+
+// Round flat-front pedestal derived dimensions
+export roundTopRadius = roundTopDiameter / 2 // 52.0 mm
+export roundBottomRadius = roundTopRadius + sideFlare // ~65.64 mm
+export roundBottomDiameter = roundBottomRadius * 2 // ~131.28 mm (5.168")
+export roundFrontFlatOffsetBottom = roundFrontFlatOffsetTop + sideFlare // ~41.64 mm
+export roundTopDDepth = roundTopRadius + roundFrontFlatOffsetTop // 80.0 mm (3.150") D-shaped top pad depth
+export roundBottomDDepth = roundBottomRadius + roundFrontFlatOffsetBottom // ~107.28 mm (4.224") bottom depth
+export roundTopChordWidth = 2 * sqrt(roundTopRadius * roundTopRadius - (roundFrontFlatOffsetTop * roundFrontFlatOffsetTop)) // ~87.64 mm
+export roundBottomChordWidth = 2 * sqrt(roundBottomRadius * roundBottomRadius - (roundFrontFlatOffsetBottom * roundFrontFlatOffsetBottom)) // ~101.48 mm
+export roundClipHalfSpan = roundBottomRadius + 10.0 // Half-span in X for half-space boolean cutters
+
+
+// Horizontal interior wall offsets (preserves full 1.6 mm wall behind the 1.0 mm deep front placard pocket)
+export sideWallHoriz = wallThickness / cos(tiltAngle) // ~1.636 mm horizontal offset on curved/side/back walls
+export frontWallHoriz = (wallThickness + placardPocketDepth) / cos(tiltAngle) // ~2.658 mm horizontal offset on front flat wall
+
+
+// Slant positions of the pocket floor along the front face (measured from top edge toward bottom rim)
+export pocketSlantMin = placardBorderMargin // 7.0 mm
+export pocketSlantMax = placardBorderMargin + pocketFloorHeight // 58.6 mm
+
+
+// Overcut expansion at normalOffset = +pocketOvercut so the bevel slices the front face at exact pocketOuterWidth/Height
+export bevelSlope = placardBevelWidth / placardPocketDepth
+export pocketOvercutExpand = placardBevelWidth + pocketOvercut * bevelSlope
+
+// Placard template derived dimensions
+export placardHalfWidth = placardWidth / 2 // 38.1 mm
+export placardHalfHeight = placardHeight / 2 // 25.4 mm
+export placardCanvasHalfWidth = placardHalfWidth - placardRimWidth // 36.5 mm (73.0 mm wide inner text area)
+export placardCanvasHalfHeight = placardHalfHeight - placardRimWidth // 23.8 mm (47.6 mm tall inner text area)
+export placardTotalThickness = placardBaseThickness + placardRimHeight // 1.8 mm with rim (1.2 mm without rim)
