@@ -82,7 +82,7 @@ if (controls) {
   const update = () => {
     const words = search.value.toLowerCase().split(/\s+/).filter(Boolean);
     let shown = 0;
-    for (const card of [...cards].sort(sorters[sort.value])) {
+    for (const [i, card] of [...cards].sort(sorters[sort.value]).entries()) {
       const cardTags = card.dataset.tags.split("|");
       const match =
         (!category || card.dataset.category === category) &&
@@ -90,7 +90,8 @@ if (controls) {
         words.every((w) => card.dataset.search.includes(w));
       card.hidden = !match;
       if (match) shown++;
-      grid.append(card);
+      // Move only out-of-place cards: re-inserting one drops keyboard focus inside it.
+      if (grid.children[i] !== card) grid.insertBefore(card, grid.children[i] ?? null);
     }
     categoryChips.forEach((c) => c.setAttribute("aria-pressed", String(c.dataset.category === category)));
     tagChips.forEach((c) => c.setAttribute("aria-pressed", String(tags.has(c.dataset.tag))));
