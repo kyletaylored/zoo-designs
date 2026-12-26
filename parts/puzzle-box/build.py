@@ -33,7 +33,11 @@ PARAMS = {
     "flange_h": 8,       # grip at the bottom of the core
     "pin_z": 6,          # pin centre above the sleeve mouth
     "row_pitch": 10.5,   # vertical distance between maze rows
+    "flute_depth": 1.2,  # spiral grooves round the outside
 }
+FLUTES, FLUTE_R, FLUTE_TWIST = 9, 3.0, 90  # count, groove radius (mm), turn over the height (deg)
+TOP_CHAMFER = 1.0
+ROOF_DROP = 1.5          # roofs start this far down, so the pin has as little play as with flat ones
 COLS, ROWS = 12, 8       # maze cells around and up: more is more annoying
 PIN_BASE_R, PIN_TIP_R, PIN_LEN, PIN_EMBED = 2.3, 0.6, 2.4, 0.5
 CHAMFER = 0.6
@@ -139,6 +143,26 @@ def C(command, **params):
     return {"command": command, "params": params}
 
 
+def flutes(body):
+    """Twisted grooves over the whole height, so base and sleeve line up when closed."""
+    height = CEILING + P["sleeve_wall"] + 2
+    centre = SLEEVE_OR + FLUTE_R - P["flute_depth"]
+    cmds = [C("sketch.create", plane="XY", offset="-1 mm", name=f"Flute{body}Sk")]
+    for i in range(FLUTES):
+        a = 2 * math.pi * i / FLUTES
+        x, y = centre * math.cos(a), centre * math.sin(a)
+        cmds.append(C("sketch.circle.center", center=[x, y], radius=FLUTE_R))
+    cmds += [
+        C("sketch.finish"),
+        C("sketch.create", plane="XZ", name=f"Axis{body}Sk"),
+        C("sketch.line", points=[[0, 1], [0, 1 - height]]),  # XZ sketch y is -Z
+        C("sketch.finish"),
+        C("solid.sweep", sketch=f"Flute{body}Sk", path_sketch=f"Axis{body}Sk", path=["l1"],
+          twist=FLUTE_TWIST, operation="cut", targets=[body], name=f"Flutes{body}"),
+    ]
+    return cmds
+
+
 def blank_commands():
     """The core before the maze is cut into it."""
     cmds = [C("parameters.add", name=k, expression=f"{v} mm") for k, v in P.items()]
@@ -156,7 +180,7 @@ def blank_commands():
         C("solid.cylinder", diameter="bore_d", height="cavity_depth + 1 mm", base=[0, 0, "cavity_floor"],
           operation="cut", targets=["Core"], name="Cavity"),
         C("solid.chamfer", edges=[[SLEEVE_OR, 0, 0]], distance=CHAMFER, name="FootChamfer"),
-    ]
+    ] + flutes("Core")
 
 
 def build_commands(edges, path):
@@ -170,7 +194,8 @@ def build_commands(edges, path):
               plane={"origin": [0, 0, 0], "x_dir": [math.cos(t), math.sin(t), 0], "y_dir": [0, 0, 1]}),
             C("sketch.line", closed=True, points=[
                 ["core_r - groove_d", z0], ["core_r + 1 mm", z0],
-                ["core_r + 1 mm", z1], ["core_r - groove_d", z1]]),
+                # the roof rises 45 degrees outwards, so it prints without support
+                ["core_r + 1 mm", f"{z1} + groove_d + 1 mm"], ["core_r - groove_d", z1]]),
             C("sketch.finish"),
             C("solid.revolve", sketch=name + "Sk", axis="Z", angle=sweep, direction="symmetric",
               operation="cut", targets=["Core"], name=name),
@@ -180,7 +205,7 @@ def build_commands(edges, path):
         return f"flange_h + pin_z + {row} * row_pitch - groove_w / 2"
 
     def z_high(row):
-        return f"flange_h + pin_z + {row} * row_pitch + groove_w / 2"
+        return f"flange_h + pin_z + {row} * row_pitch + groove_w / 2 - {ROOF_DROP} mm"
 
     for i, (c0, c1, r0, r1) in enumerate(runs(edges)):
         groove(f"Run{i}", (c0 + c1) / 2 * STEP_DEG, (c1 - c0) * STEP_DEG + 2 * HALF_W_DEG,
@@ -195,6 +220,10 @@ def build_commands(edges, path):
         C("solid.cone", radius=PIN_BASE_R, top_radius=PIN_TIP_R, height=PIN_LEN,
           base=[SLEEVE_IR + PIN_EMBED, 0, "flange_h + pin_z"], axis=[-1, 0, 0],
           operation="join", targets=["Sleeve"], name="Pin"),
+        C("solid.chamfer", edges=[[SLEEVE_OR, 0, CEILING + P["sleeve_wall"]]], distance=TOP_CHAMFER,
+          body="Sleeve", name="TopChamfer"),
+        *flutes("Sleeve"),
+        C("browser.visibility", folder="sketches", visible=False),
         C("body.print_face", body="Core", point=[CORE_R - 1, 0, 0]),
         C("body.print_face", body="Sleeve", point=[0, 0, CEILING + P["sleeve_wall"]]),
     ]
@@ -224,7 +253,7 @@ def groove_volume(edges, exit_col):
     rects = []
     for c0, c1, r0, r1 in runs(edges):
         rects.append((c0 * STEP_DEG - HALF_W_DEG, c1 * STEP_DEG + HALF_W_DEG,
-                      row_z(r0) - P["groove_w"] / 2, row_z(r1) + P["groove_w"] / 2))
+                      row_z(r0) - P["groove_w"] / 2, row_z(r1) + P["groove_w"] / 2 - ROOF_DROP))
     rects.append((exit_col * STEP_DEG - HALF_W_DEG, exit_col * STEP_DEG + HALF_W_DEG,
                   row_z(ROWS - 1) - P["groove_w"] / 2, CORE_TOP))
     split = []
@@ -234,14 +263,23 @@ def groove_volume(edges, exit_col):
         if a1 > 360:
             split.append((0, a1 - 360, z0, z1))
     xs = sorted({v for r in split for v in r[:2]})
-    zs = sorted({v for r in split for v in r[2:]})
-    area = 0
-    for a, b in zip(xs, xs[1:]):
-        for z0, z1 in zip(zs, zs[1:]):
-            m, n = (a + b) / 2, (z0 + z1) / 2
-            if any(r[0] < m < r[1] and r[2] < n < r[3] for r in split):
-                area += math.radians(b - a) * (z1 - z0)
-    return area * (CORE_R ** 2 - (CORE_R - P["groove_d"]) ** 2) / 2
+
+    def area(rise):
+        """Unrolled maze area at `rise` mm above the maze floor (roofs slope 45 deg)."""
+        tall = [(a0, a1, z0, min(z1 + rise, CORE_TOP)) for a0, a1, z0, z1 in split]
+        zs = sorted({v for r in tall for v in r[2:]})
+        total = 0
+        for a, b in zip(xs, xs[1:]):
+            for z0, z1 in zip(zs, zs[1:]):
+                m, n = (a + b) / 2, (z0 + z1) / 2
+                if any(r[0] < m < r[1] and r[2] < n < r[3] for r in tall):
+                    total += math.radians(b - a) * (z1 - z0)
+        return total
+
+    # Simpson's rule over the depth; exact while neighbouring channels stay apart.
+    depth = P["groove_d"]
+    inner = CORE_R - depth
+    return depth / 6 * (inner * area(0) + 4 * (inner + depth / 2) * area(depth / 2) + CORE_R * area(depth))
 
 
 def walk_pin(design, edges, path):
