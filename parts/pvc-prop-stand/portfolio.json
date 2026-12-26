@@ -5,7 +5,8 @@
     "The hub has a 41 mm deep socket sized for 21.34 mm OD PVC pipe with a snug 0.35 mm slip fit. Each leg carries a dovetail tenon that slides down into a matching slot in the hub until the foot lands flat on the table.",
     "All dovetails use an exact 45° flare, so every part prints without supports on a Bambu Lab X1C. The same joint is shared across variants, so legs and hubs from different styles fit each other."
   ],
-  "tags": ["Prop", "Dovetail joinery", "Support-free", "Multi-part"],
+  "category": "Props",
+  "tags": ["PVC pipe", "Stand", "Dovetail joinery", "Support-free", "Multi-part"],
   "added": "2026-11-29",
   "specs": {
     "Pipe": "US 1/2\" Sch 40 PVC (21.34 mm OD)",

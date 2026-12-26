@@ -4,7 +4,8 @@
 Every folder in parts/ that has a portfolio.json gets a page. For each variant's
 assembly file and each component file, the Zoo CLI renders an isometric PNG and
 exports a .glb for the interactive 3D viewer. Renders are cached by a hash of the
-part's .kcl sources + portfolio.json, so only changed parts are re-rendered.
+part's .kcl sources, so only changed parts are re-rendered (editing portfolio.json
+only rebuilds HTML).
 
 Usage:
     python scripts/build-site.py            # render changed parts, rebuild HTML & SEO
@@ -29,7 +30,9 @@ import subprocess
 import sys
 import tempfile
 import zlib
+from collections import Counter
 from pathlib import Path
+from urllib.parse import quote
 
 ROOT = Path(__file__).resolve().parent.parent
 PARTS = ROOT / "parts"
@@ -189,6 +192,8 @@ def load_parts() -> list[dict]:
         meta = json.loads(meta_path.read_text(encoding="utf-8"))
         if meta.get("publish", True) is False:
             continue
+        if not meta.get("category") or not meta.get("tags"):
+            sys.exit(f"{meta_path.relative_to(ROOT)}: published parts need a \"category\" and \"tags\".")
         meta["slug"] = meta_path.parent.name
         meta["dir"] = meta_path.parent
         parts.append(meta)
@@ -198,7 +203,7 @@ def load_parts() -> list[dict]:
 
 def source_hash(part_dir: Path) -> str:
     h = hashlib.sha256()
-    for f in sorted(list(part_dir.glob("*.kcl")) + [part_dir / "portfolio.json"]):
+    for f in sorted(part_dir.glob("*.kcl")):
         h.update(f.name.encode())
         h.update(f.read_bytes().replace(b"\r\n", b"\n"))
     return h.hexdigest()
@@ -376,6 +381,71 @@ def page(
 """
 
 
+def filter_link(key: str, value: str) -> str:
+    return f"?{key}={quote(value)}"
+
+
+def card_html(p: dict, img: str) -> str:
+    v = p["variants"][0]
+    n_var = len(p["variants"])
+    n_pcs = piece_count(v)
+    meta = pieces_label(n_pcs) + (f" · {n_var} variants" if n_var > 1 else "")
+    tags = "".join(
+        f'<li><a href="{filter_link("tag", t)}" data-tag="{esc(t)}">{esc(t)}</a></li>' for t in p["tags"]
+    )
+    search = " ".join(
+        [p["title"], p["summary"], p["category"], *p["tags"]]
+        + [x["name"] for x in p["variants"]]
+        + [c["name"] for x in p["variants"] for c in x["components"]]
+    ).lower()
+    return f"""<article class="card" data-title="{esc(p['title'])}" data-category="{esc(p['category'])}"
+  data-tags="{esc('|'.join(p['tags']))}" data-added="{esc(p.get('added', ''))}" data-pieces="{n_pcs}" data-search="{esc(search)}">
+  <div class="plate"><img src="{img}" alt="{esc(p['title'])} render" loading="lazy"></div>
+  <div class="card-body">
+    <p class="eyebrow">{esc(p['category'])}</p>
+    <h2><a class="card-link" href="{p['slug']}/">{esc(p['title'])}</a></h2>
+    <p class="summary">{esc(p['summary'])}</p>
+    <p class="meta">{esc(meta)}</p>
+    <ul class="tags">{tags}</ul>
+  </div>
+</article>"""
+
+
+def controls_html(parts: list[dict]) -> str:
+    categories = Counter(p["category"] for p in parts)
+    tags = Counter(t for p in parts for t in p["tags"])
+
+    def chip(kind: str, value: str, label: str, n: int) -> str:
+        return (
+            f'<button type="button" class="chip" data-{kind}="{esc(value)}" aria-pressed="false">'
+            f"{esc(label)} <span>{n}</span></button>"
+        )
+
+    cat_chips = chip("category", "", "All", len(parts)) + "".join(
+        chip("category", c, c, n) for c, n in sorted(categories.items())
+    )
+    tag_chips = "".join(
+        chip("tag", t, t, n) for t, n in sorted(tags.items(), key=lambda kv: (-kv[1], kv[0].lower()))
+    )
+    return f"""<section class="controls" aria-label="Find a design" hidden>
+  <div class="controls-row">
+    <input id="search" type="search" placeholder="Search designs, parts, tags" aria-label="Search designs" autocomplete="off">
+    <label class="sort">Sort
+      <select id="sort">
+        <option value="newest">Newest</option>
+        <option value="oldest">Oldest</option>
+        <option value="name">Name</option>
+        <option value="fewest">Fewest pieces</option>
+        <option value="most">Most pieces</option>
+      </select>
+    </label>
+  </div>
+  <div class="chips categories" role="group" aria-label="Category">{cat_chips}</div>
+  <div class="chips tag-filter" role="group" aria-label="Tags">{tag_chips}</div>
+  <p class="results"><span id="count" role="status"></span> <button type="button" id="clear" hidden>Clear filters</button></p>
+</section>"""
+
+
 def index_html(parts: list[dict], site_url: str, repo: str) -> str:
     cards = []
     item_list = []
@@ -389,24 +459,10 @@ def index_html(parts: list[dict], site_url: str, repo: str) -> str:
         if not featured_img:
             featured_img = img
             featured_alt = f"{p['title']} — 3D CAD render"
-        n_var = len(p["variants"])
-        n_pcs = piece_count(v)
-        meta = pieces_label(n_pcs, "printed") + (f" · {n_var} variants" if n_var > 1 else "")
-        p_tags = p.get("tags", [])
+        p_tags = p["tags"]
         all_tags.extend(p_tags)
         all_tags.append(p["title"])
-        tags = "".join(f"<li>{esc(t)}</li>" for t in p_tags)
-        cards.append(
-            f"""<a class="card" href="{p['slug']}/">
-  <div class="plate"><img src="{img}" alt="{esc(p['title'])} render" loading="lazy"></div>
-  <div class="card-body">
-    <p class="eyebrow">{esc(meta)}</p>
-    <h2>{esc(p['title'])}</h2>
-    <p>{esc(p['summary'])}</p>
-    <ul class="tags">{tags}</ul>
-  </div>
-</a>"""
-        )
+        cards.append(card_html(p, img))
         part_url = f"{site_url}{p['slug']}/"
         model_entry: dict = {
             "@type": "3DModel",
@@ -428,9 +484,11 @@ def index_html(parts: list[dict], site_url: str, repo: str) -> str:
   <h1>Things I design to print.</h1>
   <p>{esc(SITE_INTRO)}</p>
 </section>
+{controls_html(parts)}
 <section id="designs" class="grid" aria-label="Designs">
 {chr(10).join(cards)}
 </section>
+<p class="empty" hidden>No designs match those filters.</p>
 </main>"""
 
     home_title = f"{SITE_TITLE} · {SITE_TAGLINE}"
@@ -544,11 +602,15 @@ def part_html(p: dict, site_url: str, repo: str) -> str:
     specs = "".join(f"<div><dt>{esc(k)}</dt><dd>{esc(val)}</dd></div>" for k, val in p.get("specs", {}).items())
     src_url = f"{repo}/tree/main/parts/{p['slug']}" if repo else ""
     src = f'<a href="{src_url}">View KCL source</a>' if src_url else ""
+    chips = f'<li><a href="../{filter_link("category", p["category"])}">{esc(p["category"])}</a></li>' + "".join(
+        f'<li><a href="../{filter_link("tag", t)}">{esc(t)}</a></li>' for t in p["tags"]
+    )
     body = f"""<main class="detail">
 <nav class="crumbs"><a href="../">All designs</a></nav>
 <header class="detail-head">
   <h1>{esc(p['title'])}</h1>
   <p class="lede">{esc(p['summary'])}</p>
+  <ul class="tags">{chips}</ul>
 </header>
 {tabs}
 {variants}

@@ -43,7 +43,7 @@ Turn user requirements, dimensions, and sketches into clean, parametric, print-r
    - Export print-ready `.step` files into `exports/<part-name>/` (and `.stl` copies via `zoo-mcp` `convert_cad_file` for headless CLI slicing), then run `.\scripts\bambu-slice.ps1` to arrange the required part counts onto X1C build plate(s), generate a ready-to-print `.3mf`, and include exact Bambu Studio print time, filament weight (`g`), plate count, and any slicer warnings in the Print Brief.
 
 6. **Portfolio Manifest (`portfolio.json`)**:
-   - When creating a new part, adding/renaming a variant, changing which `.kcl` files are printable, or re-slicing, create or update `parts/<part-name>/portfolio.json` following the schema in root `AGENTS.md` (*Portfolio Site*) — `title`, `summary` (≤ ~160 chars), `description[]`, `tags`, `added` (`YYYY-MM-DD`), `specs` (incl. `"Printer"`), and `variants[]` with `assembly`/`hero`, `components[]` (`file`, `name`, `count`), and `print` (`plates`, `time`, `filament_g`) from `bambu-slice.ps1`.
+   - When creating a new part, adding/renaming a variant, changing which `.kcl` files are printable, or re-slicing, create or update `parts/<part-name>/portfolio.json` following the schema in root `AGENTS.md` (*Portfolio Site*) — `title`, `summary` (≤ ~160 chars), `description[]`, `category`, `tags` (reuse existing ones), `added` (`YYYY-MM-DD`), `specs` (incl. `"Printer"`), and `variants[]` with `assembly`/`hero`, `components[]` (`file`, `name`, `count`), and `print` (`plates`, `time`, `filament_g`) from `bambu-slice.ps1`.
    - Use `"publish": false` for templates or work-in-progress parts.
    - Run `python scripts/build-site.py` to render site assets and regenerate pages/SEO/sitemap, and include the updated `docs/` in the commit.
 

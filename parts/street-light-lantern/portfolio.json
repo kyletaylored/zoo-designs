@@ -5,7 +5,8 @@
     "The body is two stacked frustums: eight identical tapered side panels run from 57 mm at the ends out to a 105 mm waist. Corner posts and horizontal seam brackets slide onto dovetail grooves cut along every panel edge.",
     "Translucent diffuser panes drop into a rabbet on the inside of each panel. The stepped base holds an LED tealight and has a socket for a 3/4\" prop pole with a wiring hole through the middle."
   ],
-  "tags": ["Prop", "Lighting", "Dovetail joinery", "Multi-part"],
+  "category": "Props",
+  "tags": ["Lighting", "Victorian", "Dovetail joinery", "Support-free", "Multi-part"],
   "added": "2026-11-28",
   "specs": {
     "Height": "234 mm (9.2 in)",

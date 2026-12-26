@@ -45,7 +45,7 @@ Run the verification loop via `zoo-mcp`:
 - Summarize the overall bounding dimensions, exposed parameters, recommended print orientation, support requirements, wall/infill settings, and exact Bambu Studio slicer metrics (plates, print time, filament grams, warnings) in a concise Print Brief.
 
 ## 6. Update the Portfolio Manifest (`portfolio.json`)
-Every new part, new variant, renamed/added/removed printable component, or re-slice must update `parts/<part-name>/portfolio.json` in the same change (schema documented in root `AGENTS.md` → *Portfolio Site*; copy `parts/shelf-spool-holder/portfolio.json` as a template).
+Give every part one `category` and 3–5 `tags` from the list and rules in root `AGENTS.md`, reusing existing tags. Every new part, new variant, renamed/added/removed printable component, or re-slice must update `parts/<part-name>/portfolio.json` in the same change (schema documented in root `AGENTS.md` → *Portfolio Site*; copy `parts/shelf-spool-holder/portfolio.json` as a template).
 - One `variants[]` entry per assembly/variant, with `assembly` (or `hero`) pointing at the preview `.kcl` and `components[]` listing every printable `.kcl` with its exact print `count`.
 - Copy `print` (`plates`, `time`, `filament_g`) from the `bambu-slice.ps1` output; set `added` to the creation date (`YYYY-MM-DD`); keep `summary` under ~160 characters (it becomes the SEO meta description).
 - Use `"publish": false` for templates or work-in-progress parts.

@@ -5,7 +5,8 @@
     "Welded shelf cross-bars block sliding a closed sleeve from the top of the upright, and a wall just 4 mm behind the post leaves almost no rear clearance. The clamp solves both by sliding onto the post sideways with a slim 4 mm rear wall, closing the fourth side with a vertical 45° sliding dovetail keeper plate, and locking everything in double shear with a compliant split-barb 6 mm pin.",
     "The spool spindle prints horizontally on a 45°-tangent flat base so continuous XY perimeter loops carry the cantilever load without layer-line shear, then drops vertically into a 45° V-stopped dovetail hub. A slim 35 mm-head spindle variant drops into the same bracket to fit ~40 mm-bore 0.25 kg mini spools alongside standard 1 kg spools."
   ],
-  "tags": ["3D Printer", "Workshop", "Dovetail joinery", "Support-free", "Multi-part"],
+  "category": "Workshop",
+  "tags": ["3D printer", "Filament", "Dovetail joinery", "Support-free", "Multi-part"],
   "added": "2026-12-25",
   "specs": {
     "Shelf post": "14 × 20 mm tube, 6 mm through-hole",

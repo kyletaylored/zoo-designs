@@ -5,7 +5,8 @@
     "Two opposing 100° cantilever hub jaws flex inward as you press a standard 1-inch-core tape roll down, then snap back out so the 27.6 mm retaining lip captures the roll while letting it spin freely with 0.6 mm radial clearance. A center push-out hole underneath lets you pop empty cores off cleanly.",
     "Ten asymmetric 3D pyramidal cutter teeth are integrated straight into the front nose starting 0.8 mm above the build plate, printing upright in one piece with zero supports or metal blades."
   ],
-  "tags": ["Desk", "Everyday", "Snap-fit", "Support-free", "Single-piece"],
+  "category": "Desk & Home",
+  "tags": ["Everyday", "Snap-fit", "Support-free", "Single-piece"],
   "added": "2026-12-24",
   "specs": {
     "Tape core": "26.0 mm (1 in) ID, up to 49 mm OD × 18 mm wide",

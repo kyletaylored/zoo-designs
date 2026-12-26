@@ -5,7 +5,8 @@
     "Both pedestal styles print upside-down with their flat mounting deck directly on the build plate and 12° outward-flaring walls, forming a rigid 1.6 mm (4-perimeter) hollow shell with zero supports, zero bridging, and no sparse infill required.",
     "A 1.0 mm deep beveled frame on the tilted front face accepts a snap-in 3\" × 2\" (76.2 × 50.8 mm) parametric placard with a raised 0.6 mm border rim designed for a single-filament-swap two-color print and custom slicer text."
   ],
-  "tags": ["Display", "Thin-wall", "Multi-color", "Support-free"],
+  "category": "Display",
+  "tags": ["Award", "Thin-wall", "Multi-color", "Support-free"],
   "added": "2026-12-17",
   "specs": {
     "Height": "64.2 mm (12° wall tilt)",

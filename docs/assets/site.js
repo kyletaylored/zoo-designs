@@ -49,3 +49,91 @@ document.querySelectorAll(".variant").forEach((section) => {
     assemblyBtn.addEventListener("click", () => show(assemblyBtn));
   }
 });
+
+// Index page: search, filter by category/tags, and sort. State lives in the URL.
+const controls = document.querySelector(".controls");
+if (controls) {
+  const grid = document.getElementById("designs");
+  const cards = [...grid.querySelectorAll(".card")];
+  const search = document.getElementById("search");
+  const sort = document.getElementById("sort");
+  const count = document.getElementById("count");
+  const clear = document.getElementById("clear");
+  const empty = document.querySelector(".empty");
+  const categoryChips = [...controls.querySelectorAll("[data-category]")];
+  const tagChips = [...controls.querySelectorAll("[data-tag]")];
+
+  const sorters = {
+    newest: (a, b) => b.dataset.added.localeCompare(a.dataset.added),
+    oldest: (a, b) => a.dataset.added.localeCompare(b.dataset.added),
+    name: (a, b) => a.dataset.title.localeCompare(b.dataset.title),
+    fewest: (a, b) => a.dataset.pieces - b.dataset.pieces,
+    most: (a, b) => b.dataset.pieces - a.dataset.pieces,
+  };
+
+  const params = new URLSearchParams(location.search);
+  const known = (chips, key, value) => chips.some((c) => c.dataset[key] === value);
+  let category = params.get("category") ?? "";
+  if (!known(categoryChips, "category", category)) category = "";
+  const tags = new Set(params.getAll("tag").filter((t) => known(tagChips, "tag", t)));
+  search.value = params.get("q") ?? "";
+  if (Object.hasOwn(sorters, params.get("sort"))) sort.value = params.get("sort");
+
+  const update = () => {
+    const words = search.value.toLowerCase().split(/\s+/).filter(Boolean);
+    let shown = 0;
+    for (const card of [...cards].sort(sorters[sort.value])) {
+      const cardTags = card.dataset.tags.split("|");
+      const match =
+        (!category || card.dataset.category === category) &&
+        [...tags].every((t) => cardTags.includes(t)) &&
+        words.every((w) => card.dataset.search.includes(w));
+      card.hidden = !match;
+      if (match) shown++;
+      grid.append(card);
+    }
+    categoryChips.forEach((c) => c.setAttribute("aria-pressed", String(c.dataset.category === category)));
+    tagChips.forEach((c) => c.setAttribute("aria-pressed", String(tags.has(c.dataset.tag))));
+    count.textContent = `${shown} of ${cards.length} designs`;
+    clear.hidden = !(category || tags.size || words.length);
+    empty.hidden = shown > 0;
+
+    const next = new URLSearchParams();
+    if (search.value.trim()) next.set("q", search.value.trim());
+    if (category) next.set("category", category);
+    tags.forEach((t) => next.append("tag", t));
+    if (sort.value !== "newest") next.set("sort", sort.value);
+    const query = next.toString();
+    history.replaceState(null, "", (query ? `?${query}` : location.pathname) + location.hash);
+  };
+
+  const toggleTag = (tag) => {
+    if (!tags.delete(tag)) tags.add(tag);
+    update();
+  };
+
+  search.addEventListener("input", update);
+  sort.addEventListener("change", update);
+  categoryChips.forEach((c) =>
+    c.addEventListener("click", () => {
+      category = c.dataset.category;
+      update();
+    }),
+  );
+  tagChips.forEach((c) => c.addEventListener("click", () => toggleTag(c.dataset.tag)));
+  grid.addEventListener("click", (e) => {
+    const link = e.target.closest("a[data-tag]");
+    if (!link || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    e.preventDefault();
+    toggleTag(link.dataset.tag);
+  });
+  clear.addEventListener("click", () => {
+    category = "";
+    tags.clear();
+    search.value = "";
+    update();
+  });
+
+  controls.hidden = false;
+  update();
+}
