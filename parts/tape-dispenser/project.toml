@@ -1,0 +1,12 @@
+[settings.app]
+stream_idle_mode = true
+
+[settings.meta]
+id = "e43982c4-4b63-4cbc-9c68-6b145728fb4b"
+
+[settings.modeling]
+base_unit = "mm"
+fixed_size_grid = false
+
+[zookeeper."zoo.dev"]
+conversation_ids = [ "b4127d90-335e-48d7-96ac-6d27a2d4ade0" ]

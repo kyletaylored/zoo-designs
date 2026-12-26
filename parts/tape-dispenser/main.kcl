@@ -1,0 +1,184 @@
+// Parametric 3D-Printable Tape Dispenser
+// Combines minimalist single-piece cup + built-in sawtooth cutter (Printables 982518)
+// with split cantilever snap-ring hub + center push-out hole (Printables 553031).
+// 100% support-free, printed upright on Z = 0 for Bambu Lab X1C (0.4 mm nozzle).
+@settings(defaultLengthUnit = mm, kclVersion = 2.0)
+
+// --- Tape & Cavity Parameters (mm) ---
+cavityDia = 51.0 // Snugger inner cavity (clears ~48-49 mm roll with ~1.0-1.5 mm radial clearance)
+outerWallThickness = 2.4 // Sturdy 6-perimeter outer shroud wall
+baseThickness = 2.0 // Flat bottom plate on Z = 0
+cavityHeight = 20.5 // Internal wall height (fits ~18 mm wide tape + axial play)
+
+
+// --- Split Snap-Ring Hub Parameters (mm / deg) ---
+hubOuterDia = 24.8 // Free-spinning fit inside 26.0 mm tape core (0.6 mm radial clearance)
+hubWallThickness = 1.6 // 4 perimeters; smooth spring flex in PLA/PETG
+snapLipDia = 27.6 // +1.4 mm radial barb past barrel (+0.8 mm catch per side over 26.0 mm core)
+snapLipClearanceZ = 18.8 // Height above base where 45 deg outward lip ramp begins (+0.8 mm axial play)
+snapLipCrestHeight = 0.6 // Short vertical crest at peak of snap-fit barb
+hubJawArcDeg = 100deg // Arc span per opposing cantilever jaw (2x 100 deg for smooth flex)
+centerHoleStep = 0.2 // Slight root step inside hub for strength & clean union
+
+
+// --- Exit Slot & Cutter Nose Parameters (mm / deg) ---
+shroudEndDeg = -60deg // Free end of outer shroud (300 deg total wrap from 0 deg)
+exitSlotWidth = 4.8 // Horizontal clearance between shroud end and cutter nose
+noseThickness = 5.2 // Depth of solid cutter nose behind flat landing pad
+noseLeadChamfer = 1.5 // 45 deg lead-in chamfer from exit slot onto landing pad
+
+
+// --- Built-In 3D Pyramidal Sawtooth Cutter Parameters (mm) ---
+toothPitch = 2.1 // Vertical spacing per tooth
+toothDepth = 1.6 // Sharp reach past outer tangent edge
+toothRootEmbed = 0.4 // Embed into nose for watertight union
+toothRootWidth = 1.6 // Sturdy base width along Y
+toothTipWidth = 0.38 // Printable razor point width in Y (0.4 mm nozzle / Arachne)
+toothTipHeight = 0.2 // Crisp tip height in Z (1 layer)
+toothTipOffsetZ = 1.55 // Asymmetric acute fang (~48 deg included angle, ~52 deg underside)
+toothStartZ = 0.8 // Starts 4 layers above bed for crisp first layer
+toothCount = 10 // 10 x 2.1 mm = 21.0 mm (spans Z = 0.8..21.8 mm)
+
+
+// --- Derived Dimensions ---
+cavityR = cavityDia / 2
+outerR = cavityR + outerWallThickness
+totalHeight = baseThickness + cavityHeight
+
+hubOuterR = hubOuterDia / 2
+hubInnerR = hubOuterR - hubWallThickness
+snapLipR = snapLipDia / 2
+snapLipProtrusion = snapLipR - hubOuterR
+centerHoleDia = (hubInnerR - centerHoleStep) * 2
+
+snapLipStartZ = baseThickness + snapLipClearanceZ
+snapLipPeakBottomZ = snapLipStartZ + snapLipProtrusion
+snapLipPeakTopZ = snapLipPeakBottomZ + snapLipCrestHeight
+hubTopZ = snapLipPeakTopZ + snapLipProtrusion
+
+shroudEndOuterX = outerR * cos(shroudEndDeg)
+shroudEndOuterY = outerR * sin(shroudEndDeg)
+shroudEndInnerX = cavityR * cos(shroudEndDeg)
+shroudEndInnerY = cavityR * sin(shroudEndDeg)
+
+// Parametric cutter nose coordinates derived from cavityR / outerR
+noseInnerX = shroudEndOuterX + exitSlotWidth
+noseFrontY = -cavityR
+noseBackY = noseFrontY + noseThickness
+noseInnerTangentY = noseBackY + 1.0
+
+overlap = 0.2
+
+// =====================================================================
+// 1. Flat Base Plate (Z = 0 .. baseThickness) with Center Push-Out Hole
+// =====================================================================
+baseProfile = startSketchOn(XY)
+  |> startProfile(at = [outerR, 0])
+  |> arc(angleStart = 0deg, angleEnd = 360deg + shroudEndDeg, radius = outerR)
+  |> line(endAbsolute = [
+       noseInnerX,
+       noseFrontY + noseLeadChamfer
+     ])
+  |> line(endAbsolute = [
+       noseInnerX + noseLeadChamfer,
+       noseFrontY
+     ])
+  |> line(endAbsolute = [outerR, noseFrontY])
+  |> close()
+  |> subtract2d(tool = circle(center = [0, 0], diameter = centerHoleDia))
+
+baseSolid = extrude(baseProfile, length = baseThickness)
+
+// =====================================================================
+// 2. Outer Shroud (~300 deg wrap) + Tangential Cutter Nose & Landing Pad
+// =====================================================================
+shroudProfile = startSketchOn(offsetPlane(XY, offset = baseThickness - overlap))
+  |> startProfile(at = [outerR, 0])
+  |> arc(angleStart = 0deg, angleEnd = 360deg + shroudEndDeg, radius = outerR)
+  |> line(endAbsolute = [shroudEndInnerX, shroudEndInnerY])
+  |> arc(angleStart = 360deg + shroudEndDeg, angleEnd = 0deg, radius = cavityR)
+  |> line(endAbsolute = [cavityR, noseInnerTangentY])
+  |> line(endAbsolute = [noseInnerX, noseBackY])
+  |> line(endAbsolute = [
+       noseInnerX,
+       noseFrontY + noseLeadChamfer
+     ])
+  |> line(endAbsolute = [
+       noseInnerX + noseLeadChamfer,
+       noseFrontY
+     ])
+  |> line(endAbsolute = [outerR, noseFrontY])
+  |> close()
+
+shroudSolid = extrude(shroudProfile, length = cavityHeight + overlap)
+
+// =====================================================================
+// 3. Inner Split Cantilever Snap-Ring Hub (Two Opposing 115 deg Jaws)
+// 45 deg outward underside ramp + 45 deg inward top lead-in bevel
+// =====================================================================
+jawProfile = startSketchOn(XZ)
+  |> startProfile(at = [hubInnerR, baseThickness - overlap])
+  |> line(endAbsolute = [hubOuterR, baseThickness - overlap])
+  |> line(endAbsolute = [hubOuterR, snapLipStartZ])
+  |> line(endAbsolute = [snapLipR, snapLipPeakBottomZ])
+  |> line(endAbsolute = [snapLipR, snapLipPeakTopZ])
+  |> line(endAbsolute = [hubOuterR, hubTopZ])
+  |> line(endAbsolute = [hubInnerR, hubTopZ])
+  |> close()
+
+hubJaws = revolve(
+  jawProfile,
+  axis = Y,
+  angle = hubJawArcDeg,
+  symmetric = true,
+)
+  |> patternCircular3d(axis = Z, instances = 2, center = [0, 0, 0])
+
+// =====================================================================
+// 4. Vertical 3D Pyramidal Sawtooth Cutter Teeth (10x Acute Knife-Edge)
+// Lofted between offset YZ planes so each tooth tapers in BOTH Y & Z
+// to a 0.38 x 0.20 mm point flush with the front landing pad.
+// =====================================================================
+toothFrontY = noseFrontY + 0.02
+
+toothBaseSketch = startSketchOn(offsetPlane(YZ, offset = outerR - toothRootEmbed))
+  |> startProfile(at = [toothFrontY, toothStartZ])
+  |> line(endAbsolute = [
+       toothFrontY + toothRootWidth,
+       toothStartZ
+     ])
+  |> line(endAbsolute = [
+       toothFrontY + toothRootWidth,
+       toothStartZ + toothPitch
+     ])
+  |> line(endAbsolute = [toothFrontY, toothStartZ + toothPitch])
+  |> close()
+
+toothTipSketch = startSketchOn(offsetPlane(YZ, offset = outerR + toothDepth))
+  |> startProfile(at = [
+       toothFrontY,
+       toothStartZ + toothTipOffsetZ
+     ])
+  |> line(endAbsolute = [
+       toothFrontY + toothTipWidth,
+       toothStartZ + toothTipOffsetZ
+     ])
+  |> line(endAbsolute = [
+       toothFrontY + toothTipWidth,
+       toothStartZ + toothTipOffsetZ + toothTipHeight
+     ])
+  |> line(endAbsolute = [
+       toothFrontY,
+       toothStartZ + toothTipOffsetZ + toothTipHeight
+     ])
+  |> close()
+
+cutterTeeth = loft([toothBaseSketch, toothTipSketch])
+  |> patternLinear3d(axis = Z, instances = toothCount, distance = toothPitch)
+
+// =====================================================================
+// 5. Combine into Single Watertight 3D-Printable Solid
+// =====================================================================
+bodyWithShroud = union([baseSolid, shroudSolid])
+bodyWithHub = union([bodyWithShroud, hubJaws])
+tapeDispenser = union([bodyWithHub, cutterTeeth])
