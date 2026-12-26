@@ -33,9 +33,16 @@ PARAMS = {
     "flange_h": 8,       # grip at the bottom of the core
     "pin_z": 6,          # pin centre above the sleeve mouth
     "row_pitch": 10.5,   # vertical distance between maze rows
-    "flute_depth": 1.2,  # spiral grooves round the outside
+    "decor_d": 1.2,      # depth of the Aztec blocks on the outside
 }
-FLUTES, FLUTE_R, FLUTE_TWIST = 9, 3.0, 90  # count, groove radius (mm), turn over the height (deg)
+# Outside decoration: one tile, bottom row first, "#" = raised stone, "." = recessed.
+# The tile repeats TILES times round the box: 3 rows on the base, the rest on the sleeve.
+SOLID, GROOVE = "#" * 12, "." * 12
+PYRAMID = [".###########", "..#########.", "...###.###..", "....##.##...", ".....###....", "......#....."]
+BLOCKS = ["##..##..##..", "##..##..##.."]
+ROOFTOPS = [row[6:] + row[:6] for row in reversed(PYRAMID)]  # hanging, half a tile round
+TILE = [SOLID, GROOVE, SOLID, *PYRAMID, SOLID, *BLOCKS, SOLID, *ROOFTOPS, SOLID, GROOVE, SOLID]
+TILES = 4
 TOP_CHAMFER = 1.0
 ROOF_DROP = 1.5          # roofs start this far down, so the pin has as little play as with flat ones
 COLS, ROWS = 12, 8       # maze cells around and up: more is more annoying
@@ -143,24 +150,87 @@ def C(command, **params):
     return {"command": command, "params": params}
 
 
-def flutes(body):
-    """Twisted grooves over the whole height, so base and sleeve line up when closed."""
-    height = CEILING + P["sleeve_wall"] + 2
-    centre = SLEEVE_OR + FLUTE_R - P["flute_depth"]
-    cmds = [C("sketch.create", plane="XY", offset="-1 mm", name=f"Flute{body}Sk")]
-    for i in range(FLUTES):
-        a = 2 * math.pi * i / FLUTES
-        x, y = centre * math.cos(a), centre * math.sin(a)
-        cmds.append(C("sketch.circle.center", center=[x, y], radius=FLUTE_R))
-    cmds += [
-        C("sketch.finish"),
-        C("sketch.create", plane="XZ", name=f"Axis{body}Sk"),
-        C("sketch.line", points=[[0, 1], [0, 1 - height]]),  # XZ sketch y is -Z
-        C("sketch.finish"),
-        C("solid.sweep", sketch=f"Flute{body}Sk", path_sketch=f"Axis{body}Sk", path=["l1"],
-          twist=FLUTE_TWIST, operation="cut", targets=[body], name=f"Flutes{body}"),
-    ]
+def recesses():
+    """The "." cells as rectangles (col0, col1, row0, row1), ends exclusive.
+
+    Built from vertical runs, so each recess gets a roof only where stone is above it.
+    """
+    cols = len(TILE[0]) * TILES
+    runs_by_col = []
+    for c in range(cols):
+        found, start = set(), None
+        for r, row in enumerate([*TILE, SOLID]):
+            hole = row[c % len(row)] == "."
+            if hole and start is None:
+                start = r
+            elif not hole and start is not None:
+                found.add((start, r))
+                start = None
+        runs_by_col.append(found)
+    out = []
+    for run in sorted(set().union(*runs_by_col)):
+        has = [run in f for f in runs_by_col]
+        if all(has):
+            out.append((0, cols, *run))
+            continue
+        for c in range(cols):
+            if has[c] and not has[c - 1]:
+                n = 1
+                while has[(c + n) % cols]:
+                    n += 1
+                out.append((c, c + n, *run))
+    return out
+
+
+def row_edges():
+    """Row boundaries. The first three rows are the base, so none straddles the joint."""
+    flange = P["flange_h"]
+    high = (CEILING + P["sleeve_wall"] - flange) / (len(TILE) - 3)
+    return [0, 2.5, flange - 2.5, flange] + [flange + high * i for i in range(1, len(TILE) - 2)]
+
+
+COL_DEG = 360 / (len(TILE[0]) * TILES)
+
+
+def decoration(body, z_from, z_to):
+    """Cut the blocks that fall between z_from and z_to into one body.
+
+    Each recess gets a 45 degree ceiling in print orientation: on its upper side
+    in the base, and on its lower side in the sleeve, which prints upside down.
+    """
+    deg, edge = COL_DEG, row_edges()
+    cmds = []
+    for i, (c0, c1, r0, r1) in enumerate(recesses()):
+        z0, z1 = edge[r0], edge[r1]
+        if z1 <= z_from or z0 >= z_to:
+            continue
+        name = f"{body}Block{i}"
+        t = math.radians((c0 + c1) / 2 * deg)
+        cmds += [
+            C("sketch.create", name=name + "Sk",
+              plane={"origin": [0, 0, 0], "x_dir": [math.cos(t), math.sin(t), 0], "y_dir": [0, 0, 1]}),
+            C("sketch.line", closed=True, points=[
+                ["sleeve_or - decor_d", f"{z0} mm + decor_d"], ["sleeve_or + 1 mm", f"{z0} mm - 1 mm"],
+                ["sleeve_or + 1 mm", z1], ["sleeve_or - decor_d", z1]] if body == "Sleeve" else [
+                ["sleeve_or - decor_d", z0], ["sleeve_or + 1 mm", z0],
+                ["sleeve_or + 1 mm", f"{z1} mm + 1 mm"], ["sleeve_or - decor_d", f"{z1} mm - decor_d"]]),
+            C("sketch.finish"),
+            C("solid.revolve", sketch=name + "Sk", axis="Z", angle=(c1 - c0) * deg,
+              direction="symmetric", operation="cut", targets=[body], name=name),
+        ]
     return cmds
+
+
+def decor_volume():
+    """Expected material removed by the blocks, from the base and sleeve together."""
+    deg, edge = COL_DEG, row_edges()
+    d, outer = P["decor_d"], SLEEVE_OR
+
+    def area(rise):
+        return sum(math.radians((c1 - c0) * deg) * (edge[r1] - edge[r0] - d + rise)
+                   for c0, c1, r0, r1 in recesses())
+
+    return d / 6 * ((outer - d) * area(0) + 4 * (outer - d / 2) * area(d / 2) + outer * area(d))
 
 
 def blank_commands():
@@ -180,10 +250,10 @@ def blank_commands():
         C("solid.cylinder", diameter="bore_d", height="cavity_depth + 1 mm", base=[0, 0, "cavity_floor"],
           operation="cut", targets=["Core"], name="Cavity"),
         C("solid.chamfer", edges=[[SLEEVE_OR, 0, 0]], distance=CHAMFER, name="FootChamfer"),
-    ] + flutes("Core")
+    ]
 
 
-def build_commands(edges, path):
+def build_commands(edges, path, decorate=True):
     exit_col = path[-1][0]
     cmds = blank_commands()
 
@@ -222,11 +292,11 @@ def build_commands(edges, path):
           operation="join", targets=["Sleeve"], name="Pin"),
         C("solid.chamfer", edges=[[SLEEVE_OR, 0, CEILING + P["sleeve_wall"]]], distance=TOP_CHAMFER,
           body="Sleeve", name="TopChamfer"),
-        *flutes("Sleeve"),
         C("browser.visibility", folder="sketches", visible=False),
         C("body.print_face", body="Core", point=[CORE_R - 1, 0, 0]),
         C("body.print_face", body="Sleeve", point=[0, 0, CEILING + P["sleeve_wall"]]),
-    ]
+    ] + ([*decoration("Core", 0, P["flange_h"]),
+          *decoration("Sleeve", P["flange_h"], CEILING + P["sleeve_wall"])] if decorate else [])
 
 
 def cli(*args):
@@ -348,25 +418,32 @@ def main():
     seed = pick_seed() if args.seed is None else args.seed
     edges, path = carve(seed)
     OUT.mkdir(parents=True, exist_ok=True)
-    design, blank = HERE / "puzzle-box.sc", OUT / "blank.sc"
+    design, blank, plain = HERE / "puzzle-box.sc", OUT / "blank.sc", OUT / "plain.sc"
 
     run_script("build", build_commands(edges, path), "--save", str(design))
-    run_script("blank", blank_commands(), "--save", str(blank))
+    run_script("blank", blank_commands() + decoration("Core", 0, P["flange_h"]), "--save", str(blank))
+    run_script("plain", build_commands(edges, path, decorate=False), "--save", str(plain))
     core = volume_of(design, "Core")
     fit = json.loads(cli("exec", "--in", str(design), "inspect.interference", "{}"))
     built = volume_of(blank, "Core")["volume_mm3"] - core["volume_mm3"]
     expected = groove_volume(edges, path[-1][0])
     walk = walk_pin(design, edges, path)
+    blocks = sum(volume_of(plain, b)["volume_mm3"] - volume_of(design, b)["volume_mm3"]
+                 for b in ("Core", "Sleeve"))
+    blocks_expected = decor_volume()
     blank.unlink()
+    plain.unlink()
     report = {
         "seed": seed, "route_cells": len(path), "of_cells": COLS * ROWS,
         "core_closed": core["closed"], "sleeve_closed": volume_of(design, "Sleeve")["closed"],
         "maze_volume_built": round(built, 2), "maze_volume_expected": round(expected, 2),
+        "block_volume_built": round(blocks, 2), "block_volume_expected": round(blocks_expected, 2),
         "core_vs_sleeve": {"count": fit["count"], "unchecked": len(fit.get("unchecked", []))},
         "pin_walk": walk,
     }
     print(json.dumps(report, indent=1))
-    ok = (abs(built - expected) < 0.001 * expected and not fit["count"] and not fit.get("unchecked")
+    ok = (abs(built - expected) < 0.001 * expected
+          and abs(blocks - blocks_expected) < 0.001 * blocks_expected and not fit["count"] and not fit.get("unchecked")
           and not walk["open_but_blocked"] and not walk["wall_but_passable"] and not walk["unchecked"])
     if not ok:
         sys.exit("CHECKS FAILED: nothing exported.")
