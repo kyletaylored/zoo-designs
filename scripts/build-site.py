@@ -7,6 +7,10 @@ exports a .glb for the interactive 3D viewer. Renders are cached by a hash of th
 part's .kcl sources, so only changed parts are re-rendered (editing portfolio.json
 only rebuilds HTML).
 
+Parts made in another tool (e.g. "tool": "SolidCraft") are not rendered: each
+variant names a committed picture in "image", which is copied to docs/ as is. Such
+pages have no 3D viewer, model downloads or source link.
+
 Usage:
     python scripts/build-site.py            # render changed parts, rebuild HTML & SEO
     python scripts/build-site.py --force    # re-render everything
@@ -39,19 +43,17 @@ PARTS = ROOT / "parts"
 OUT = ROOT / "docs"
 ASSETS = OUT / "assets"
 SITE_TITLE = "Zoo Designs"
-SITE_TAGLINE = "Parametric 3D-Printable CAD Models in KCL"
+SITE_TAGLINE = "Parametric 3D-Printable CAD Models"
+KCL_TOOL = "Zoo Design Studio"
 SITE_AUTHOR = "Kyle Taylor"
 SITE_URL = os.environ.get("SITE_URL", "https://kyletaylored.com/zoo-designs/").rstrip("/") + "/"
 SITE_INTRO = (
-    "Parametric, 3D-printable parts modeled in code with KCL in Zoo Design Studio. "
+    "Parametric, 3D-printable parts modeled in code. "
     "Every design here prints without supports on a Bambu Lab X1C."
 )
 BASE_KEYWORDS = [
     "3D printing",
     "parametric CAD",
-    "KCL",
-    "KittyCAD Language",
-    "Zoo Design Studio",
     "Bambu Lab X1C",
     "support-free 3D prints",
     "3D printable models",
@@ -196,6 +198,8 @@ def load_parts() -> list[dict]:
             sys.exit(f"{meta_path.relative_to(ROOT)}: published parts need a \"category\" and \"tags\".")
         meta["slug"] = meta_path.parent.name
         meta["dir"] = meta_path.parent
+        if meta.get("tool", KCL_TOOL) != KCL_TOOL and not all(v.get("image") for v in meta["variants"]):
+            sys.exit(f"{meta_path.relative_to(ROOT)}: every variant of a non-Zoo part needs an \"image\".")
         parts.append(meta)
     parts.sort(key=lambda p: p.get("added", ""), reverse=True)
     return parts
@@ -222,6 +226,21 @@ def render_files(part: dict) -> list[str]:
             files.append(v["hero"])
         files.extend(c["file"] for c in v["components"])
     return list(dict.fromkeys(files))
+
+
+def tool_name(part: dict) -> str:
+    return part.get("tool", KCL_TOOL)
+
+
+def is_kcl(part: dict) -> bool:
+    return tool_name(part) == KCL_TOOL
+
+
+def copy_images(part: dict) -> None:
+    out_dir = ASSETS / part["slug"]
+    out_dir.mkdir(parents=True, exist_ok=True)
+    for v in part["variants"]:
+        shutil.copyfile(part["dir"] / v["image"], out_dir / Path(v["image"]).name)
 
 
 def render_part(part: dict, env: dict, force: bool) -> None:
@@ -268,6 +287,13 @@ def repo_url() -> str:
     if url.startswith("git@github.com:"):
         url = "https://github.com/" + url.split(":", 1)[1]
     return url.removesuffix(".git")
+
+
+def image_name(variant: dict) -> str:
+    """File name, under docs/assets/<slug>/, of the variant's picture."""
+    if variant.get("image"):
+        return Path(variant["image"]).name
+    return f"{stem(hero_file(variant))}.png"
 
 
 def hero_file(variant: dict) -> str:
@@ -373,7 +399,7 @@ def page(
 </header>
 {body}
 <footer class="site-footer">
-  <p>Modeled in <a href="https://zoo.dev">Zoo Design Studio</a> with KCL. Rendered by <code>scripts/build-site.py</code>.</p>
+  <p>Modeled in <a href="https://zoo.dev">Zoo Design Studio</a> and <a href="https://solidcraft.io">SolidCraft</a>. Built by <code>scripts/build-site.py</code>.</p>
 </footer>
 <script src="{root}assets/site.js" defer></script>
 </body>
@@ -455,7 +481,7 @@ def index_html(parts: list[dict], site_url: str, repo: str) -> str:
 
     for idx, p in enumerate(parts, start=1):
         v = p["variants"][0]
-        img = f"assets/{p['slug']}/{stem(hero_file(v))}.png"
+        img = f"assets/{p['slug']}/{image_name(v)}"
         if not featured_img:
             featured_img = img
             featured_alt = f"{p['title']} — 3D CAD render"
@@ -542,6 +568,32 @@ def index_html(parts: list[dict], site_url: str, repo: str) -> str:
 
 def variant_html(p: dict, v: dict, repo: str, active: bool) -> str:
     base = f"../assets/{p['slug']}"
+    hidden = "" if active else " hidden"
+    stats = ""
+    pr = v.get("print")
+    if pr:
+        stats = f"""<dl class="stats">
+  <div><dt>Plates</dt><dd>{pr['plates']}</dd></div>
+  <div><dt>Print time</dt><dd>{esc(pr['time'])}</dd></div>
+  <div><dt>Filament</dt><dd>{pr['filament_g']} g</dd></div>
+</dl>"""
+    desc = f'<p class="variant-desc">{esc(v["description"])}</p>' if v.get("description") else ""
+    if not is_kcl(p):
+        names = "".join(
+            f'<li><span class="part-name">{esc(c["name"])}</span> <span class="qty">×{c["count"]}</span></li>'
+            for c in v["components"]
+        )
+        return f"""<section class="variant" id="variant-{esc(v['id'])}" role="tabpanel" aria-label="{esc(v['name'])}"{hidden}>
+  <div class="viewer-wrap">
+    <img class="still" src="{base}/{image_name(v)}" alt="{esc(p['title'])} ({esc(v['name'])})">
+  </div>
+  <div class="variant-info">
+    {desc}
+    {stats}
+    <div class="parts-head"><h3>Parts to print</h3><span>{pieces_label(piece_count(v))}</span></div>
+    <ul class="parts plain">{names}</ul>
+  </div>
+</section>"""
     hero = stem(hero_file(v))
     rows = []
     for c in v["components"]:
@@ -557,20 +609,11 @@ def variant_html(p: dict, v: dict, repo: str, active: bool) -> str:
   <a class="src" href="{src}" title="KCL source">{esc(c['file'])}</a>
 </li>"""
         )
-    stats = ""
-    pr = v.get("print")
-    if pr:
-        stats = f"""<dl class="stats">
-  <div><dt>Plates</dt><dd>{pr['plates']}</dd></div>
-  <div><dt>Print time</dt><dd>{esc(pr['time'])}</dd></div>
-  <div><dt>Filament</dt><dd>{pr['filament_g']} g</dd></div>
-</dl>"""
     hero_name = next((c["name"] for c in v["components"] if c["file"] == hero_file(v)), "Part")
     assembly_label = "Assembly" if v.get("assembly") else hero_name
     assembly_btn = ""
     if v.get("assembly"):
         assembly_btn = f"""<button class="show-assembly" type="button" data-src="{base}/{hero}.glb" data-poster="{base}/{hero}.png" data-label="Assembly">Show assembly</button>"""
-    hidden = "" if active else " hidden"
     return f"""<section class="variant" id="variant-{esc(v['id'])}" role="tabpanel" aria-label="{esc(v['name'])}"{hidden}>
   <div class="viewer-wrap">
     <model-viewer src="{base}/{hero}.glb" poster="{base}/{hero}.png" alt="3D model of {esc(p['title'])} ({esc(v['name'])})"
@@ -579,7 +622,7 @@ def variant_html(p: dict, v: dict, repo: str, active: bool) -> str:
     <p class="viewer-label"><span>{esc(assembly_label)}</span> · drag to orbit</p>
   </div>
   <div class="variant-info">
-    {f'<p class="variant-desc">{esc(v["description"])}</p>' if v.get("description") else ""}
+    {desc}
     {stats}
     <div class="parts-head"><h3>Parts to print</h3><span>{pieces_label(piece_count(v))}</span></div>
     <ul class="parts">{"".join(rows)}</ul>
@@ -600,7 +643,8 @@ def part_html(p: dict, site_url: str, repo: str) -> str:
     variants = "\n".join(variant_html(p, v, repo, i == 0) for i, v in enumerate(p["variants"]))
     desc = "".join(f"<p>{esc(d)}</p>" for d in p.get("description", []))
     specs = "".join(f"<div><dt>{esc(k)}</dt><dd>{esc(val)}</dd></div>" for k, val in p.get("specs", {}).items())
-    src_url = f"{repo}/tree/main/parts/{p['slug']}" if repo else ""
+    specs += f"<div><dt>Modeled in</dt><dd>{esc(tool_name(p))}</dd></div>"
+    src_url = f"{repo}/tree/main/parts/{p['slug']}" if repo and is_kcl(p) else ""
     src = f'<a href="{src_url}">View KCL source</a>' if src_url else ""
     chips = f'<li><a href="../{filter_link("category", p["category"])}">{esc(p["category"])}</a></li>' + "".join(
         f'<li><a href="../{filter_link("tag", t)}">{esc(t)}</a></li>' for t in p["tags"]
@@ -625,7 +669,8 @@ def part_html(p: dict, site_url: str, repo: str) -> str:
     page_desc = seo.get("description") or p["summary"]
     p_tags = p.get("tags", [])
     part_keywords = (
-        seo.get("keywords", [])
+        ([tool_name(p), "KCL", "KittyCAD Language"] if is_kcl(p) else [tool_name(p)])
+        + seo.get("keywords", [])
         + [p["title"]]
         + p_tags
         + [v["name"] for v in p["variants"]]
@@ -633,13 +678,12 @@ def part_html(p: dict, site_url: str, repo: str) -> str:
     )
 
     v0 = p["variants"][0]
-    hero_stem = stem(hero_file(v0))
-    hero_img_rel = f"assets/{p['slug']}/{hero_stem}.png"
+    hero_img_rel = f"assets/{p['slug']}/{image_name(v0)}"
     part_url = f"{site_url}{p['slug']}/"
 
     encodings = []
     seen_glb = set()
-    for v in p["variants"]:
+    for v in p["variants"] if is_kcl(p) else []:
         hs = stem(hero_file(v))
         glb_url = f"{site_url}assets/{p['slug']}/{hs}.glb"
         if glb_url not in seen_glb:
@@ -753,10 +797,13 @@ def main() -> None:
 
     site_url = args.site_url.rstrip("/") + "/"
     parts = load_parts()
+    for p in parts:
+        if not is_kcl(p):
+            copy_images(p)
     if not args.html_only:
         env = zoo_env()
         print("Rendering:")
-        for p in parts:
+        for p in filter(is_kcl, parts):
             render_part(p, env, args.force)
 
     repo = repo_url()

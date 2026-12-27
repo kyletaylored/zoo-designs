@@ -1,6 +1,52 @@
 {
-  "publish": false,
   "title": "Twist-Maze Puzzle Gift Box",
-  "summary": "An annoying gift container: walk a hidden pin through a 128-cell maze to get the money out.",
-  "added": "2026-12-26"
+  "summary": "A gift box that only opens once you twist and slide a hidden pin through a 128-cell maze.",
+  "description": [
+    "Put a gift card or rolled bills inside, close it, and let the recipient work for it. A pin in the sleeve follows a maze hidden on the cup inside, so the only way in is to twist and slide until you find the route.",
+    "The outside carries stepped Aztec-style bands. The maze and model files are deliberately not shown here. Not yet test-printed."
+  ],
+  "tool": "SolidCraft",
+  "category": "Desk & Home",
+  "tags": [
+    "Puzzle",
+    "Gift",
+    "Support-free",
+    "Multi-part"
+  ],
+  "added": "2026-12-26",
+  "specs": {
+    "Inside": "56 mm across, 90 mm deep",
+    "Fits": "Gift card or rolled bills",
+    "Printer": "Bambu Lab X1C, 0.4 mm nozzle"
+  },
+  "variants": [
+    {
+      "id": "standard",
+      "name": "Standard",
+      "image": "closed.png",
+      "description": "Glue the plain 4 mm pin into the blind hole inside the sleeve mouth. The plate prints three pins, so two are spares.",
+      "components": [
+        {
+          "file": "core",
+          "name": "Cup with maze",
+          "count": 1
+        },
+        {
+          "file": "sleeve",
+          "name": "Sleeve",
+          "count": 1
+        },
+        {
+          "file": "pin",
+          "name": "Pin",
+          "count": 1
+        }
+      ],
+      "print": {
+        "plates": 1,
+        "time": "4h 27m",
+        "filament_g": 129
+      }
+    }
+  ]
 }

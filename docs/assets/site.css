@@ -380,3 +380,7 @@ model-viewer {
   .card { transition: none; }
   .card:hover { transform: none; }
 }
+
+/* Parts from tools without a 3D model: a still picture and a plain list. */
+.viewer-wrap .still { display: block; width: 100%; height: auto; max-height: 560px; object-fit: contain; }
+.parts.plain li { display: flex; justify-content: space-between; gap: 1rem; }
