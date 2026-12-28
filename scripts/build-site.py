@@ -42,11 +42,11 @@ ROOT = Path(__file__).resolve().parent.parent
 PARTS = ROOT / "parts"
 OUT = ROOT / "docs"
 ASSETS = OUT / "assets"
-SITE_TITLE = "Zoo Designs"
+SITE_TITLE = "Model Shop"
 SITE_TAGLINE = "Parametric 3D-Printable CAD Models"
 KCL_TOOL = "Zoo Design Studio"
 SITE_AUTHOR = "Kyle Taylor"
-SITE_URL = os.environ.get("SITE_URL", "https://kyletaylored.com/zoo-designs/").rstrip("/") + "/"
+SITE_URL = os.environ.get("SITE_URL", "https://kyletaylored.com/model-shop/").rstrip("/") + "/"
 SITE_INTRO = (
     "Parametric, 3D-printable parts modeled in code. "
     "Every design here prints without supports on a Bambu Lab X1C."

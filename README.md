@@ -1,11 +1,11 @@
-# Zoo Designs
+# Model Shop
 
-A general-purpose parametric 3D CAD repository for designing custom **3D-printable parts** in **[Zoo Design Studio](https://zoo.dev)** using **KCL (KittyCAD Language)**, paired with the **Zoo MCP Server** and a dedicated Antigravity 3D-printing CAD subagent (`cad-3dprint-modeler`).
+A general-purpose parametric 3D CAD repository for designing custom **3D-printable parts** in **[Zoo Design Studio](https://zoo.dev)** using **KCL (KittyCAD Language)**, paired with the **Zoo MCP Server** and a dedicated Antigravity 3D-printing CAD subagent (`cad-3dprint-modeler`). Some designs are built in **[SolidCraft](https://solidcraft.io)** instead (for example `parts/puzzle-box/`).
 
 ## Project Structure
 
 ```text
-zoo-designs/
+model-shop/
 ├── project.toml                        # Zoo Design Studio settings (mm base unit)
 ├── AGENTS.md                           # Always-on Antigravity workspace rules
 ├── lib/
@@ -29,7 +29,7 @@ zoo-designs/
 
 ### 1. Open in Zoo Design Studio
 1. Install and launch **[Zoo Design Studio](https://zoo.dev/design-studio)**.
-2. Open this folder (`zoo-designs`) as a local project.
+2. Open this folder (`model-shop`) as a local project.
 3. Open `parts/example-mounting-plate/main.kcl` to inspect the live 3D geometry.
 4. When ready to print, export `.step` or `.3mf` from Zoo Design Studio into `exports/`.
 
@@ -77,7 +77,7 @@ Just describe the part you want in chat, e.g.:
 
 ## Portfolio Site
 
-The designs are published as a static portfolio at **https://kyletaylored.com/zoo-designs/**, served by GitHub Pages from `docs/` on `main`.
+The designs are published as a static portfolio at **https://kyletaylored.com/model-shop/**, served by GitHub Pages from `docs/` on `main`.
 
 - Each part folder that should appear on the site has a `portfolio.json` (title, summary, specs, variants, components to print with their counts, and optional `seo` overrides). Set `"publish": false` to hide a part.
 - **Automated GitHub Action (`.github/workflows/build-site.yml`)**: Pushing changes under `parts/`, `lib/`, or `scripts/build-site.py` to `main` automatically rebuilds `docs/` (including Open Graph / Twitter Cards, `Schema.org` `3DModel` JSON-LD, `sitemap.xml`, and `robots.txt`) and commits any updated site files back to `main`. Add `ZOO_API_TOKEN` under **Settings → Secrets and variables → Actions** so CI can also render new `.png` / `.glb` assets with the `zoo` CLI.

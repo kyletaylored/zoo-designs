@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://kyletaylored.com/zoo-designs/sitemap.xml
+Sitemap: https://kyletaylored.com/model-shop/sitemap.xml

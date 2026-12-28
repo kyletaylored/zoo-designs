@@ -1,4 +1,4 @@
-# Zoo Designs — Workspace Agent Rules
+# Model Shop — Workspace Agent Rules
 
 This repository is a general-purpose parametric 3D CAD workspace for **Zoo Design Studio** (https://zoo.dev) using **KCL (KittyCAD Language)**, focused on custom 3D-printable parts.
 
@@ -18,7 +18,7 @@ This repository is a general-purpose parametric 3D CAD workspace for **Zoo Desig
 - **No Secrets in Git**: Never write `ZOO_API_TOKEN` or other API keys into tracked repository files.
 
 ## Portfolio Site (`portfolio.json`)
-Every part is published to https://kyletaylored.com/zoo-designs/ (GitHub Pages from `docs/`, built by `scripts/build-site.py`). **Whenever you add a new part, add a variant, rename/add/remove a printable `.kcl` component, or re-slice, create or update `parts/<part-name>/portfolio.json` in the same change.**
+Every part is published to https://kyletaylored.com/model-shop/ (GitHub Pages from `docs/`, built by `scripts/build-site.py`). **Whenever you add a new part, add a variant, rename/add/remove a printable `.kcl` component, or re-slice, create or update `parts/<part-name>/portfolio.json` in the same change.**
 - **Schema** (see `parts/shelf-spool-holder/portfolio.json` or `parts/pvc-prop-stand/portfolio.json` as examples):
   - `title`, `summary` (1–2 sentences; used as the meta description, so keep it under ~160 characters), `description` (array of paragraphs), `category` and `tags` (see *Categories & tags* below), `added` (`YYYY-MM-DD` date the part was first created), `specs` (object of key facts, always including `"Printer"`).
   - `variants[]`: each with `id` (kebab-case), `name`, `description`, either `assembly` (assembled preview `.kcl`, e.g. `main.kcl`) or `hero` (single-part `.kcl` to feature), `components[]` (`{ "file", "name", "count" }` for every printable `.kcl` with exact print quantities), and optional `print` (`{ "plates", "time", "filament_g" }` copied from the `bambu-slice.ps1` results).
